@@ -53,10 +53,21 @@ describe('GameStateFactory', () => {
       
       expect(allCards).toHaveLength(52);
       
-      // Check uniqueness
-      const cardStrings = allCards.map(card => card.toString());
+      // Check uniqueness by creating card identifiers
+      const cardStrings = allCards.map(card => `${card.rank}-${card.suit}`);
       const uniqueCards = new Set(cardStrings);
       expect(uniqueCards.size).toBe(52);
+    });
+
+    it('should create consistent game states', () => {
+      // Create multiple games and verify they have the same structure
+      const game1 = GameStateFactory.createNewGame();
+      const game2 = GameStateFactory.createNewGame();
+      
+      // Structure should be the same even if card distribution is different
+      expect(game1.tableau.length).toBe(game2.tableau.length);
+      expect(game1.stock.cards.length).toBe(game2.stock.cards.length);
+      expect(Object.keys(game1.foundations).length).toBe(Object.keys(game2.foundations).length);
     });
   });
 });

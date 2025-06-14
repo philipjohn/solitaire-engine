@@ -7,53 +7,59 @@ import { Locations, Ranks, Suits } from '../types/enums';
 
 describe('AStarSearch', () => {
   describe('aStarSearch', () => {
-    it('should return null for unsolvable state', () => {
+    it('should return null for complex random state', () => {
       const gameState = GameStateFactory.createNewGame();
       
-      // Create an impossible state by filling foundations incorrectly
-      // This test might be slow, so we'll make it simple
+      // For a randomly shuffled game, solution might be null or very complex
+      // We just test that the method runs without error and returns a valid result
       const solution = AStarSearch.aStarSearch(gameState);
       
-      // For a random shuffled game, solution might be null or very complex
-      // We just test that the method runs without error
       expect(solution === null || Array.isArray(solution)).toBe(true);
+      
+      // If solution exists, it should be an array of moves
+      if (solution) {
+        expect(Array.isArray(solution)).toBe(true);
+        solution.forEach(move => {
+          expect(move).toHaveProperty('from');
+          expect(move).toHaveProperty('to');
+          expect(move).toHaveProperty('cards');
+        });
+      }
     });
 
-    it('should find solution for trivial win state', () => {
+    it('should find solution for simple winnable state', () => {
       const gameState = GameStateFactory.createNewGame();
       
-      // Create a nearly-won state (all cards in foundations except one)
-      const allCards = [
-        ...gameState.stock.cards,
-        ...gameState.tableau.flatMap(pile => pile.cards)
-      ];
-      
-      // Clear all piles
+      // Create a simple state where only one card needs to be moved to foundation
+      // Clear everything first
       gameState.stock.cards = [];
+      gameState.draw.cards = [];
       gameState.tableau.forEach(pile => pile.cards = []);
       
-      // Put all but one card in foundations
+      // Put almost all cards in foundations
       const foundations = Object.values(gameState.foundations);
-      for (let i = 0; i < allCards.length - 1; i++) {
-        foundations[i % 4].cards.push(allCards[i]);
-      }
       
-      // Put the last card in draw pile
-      const lastCard = new Card(Ranks.ACE, Suits.HEARTS, Locations.DRAW, 0, true);
-      gameState.draw.cards = [lastCard];
+      // Add Ace to foundation
+      foundations[0].cards.push(new Card(Ranks.ACE, Suits.HEARTS, Locations.FOUNDATION_HEARTS, 0, true));
+      
+      // Put 2 of hearts in draw pile - should be movable to foundation
+      const twoOfHearts = new Card(Ranks.TWO, Suits.HEARTS, Locations.DRAW, 0, true);
+      gameState.draw.cards = [twoOfHearts];
       
       // This should be easily solvable
       const solution = AStarSearch.aStarSearch(gameState);
       expect(solution).not.toBeNull();
+      if (solution) {
+        expect(solution.length).toBeGreaterThan(0);
+      }
     });
   });
 
   describe('reconstructPath', () => {
-    it('should reconstruct path correctly', () => {
+    it('should reconstruct empty path for root node', () => {
       const gameState = GameStateFactory.createNewGame();
       
-      // Create a simple search node structure
-      const node = {
+      const rootNode = {
         state: gameState,
         gCost: 0,
         hCost: 0,
@@ -62,8 +68,38 @@ describe('AStarSearch', () => {
         move: null
       };
       
-      const path = AStarSearch.reconstructPath(node);
+      const path = AStarSearch.reconstructPath(rootNode);
       expect(path).toEqual([]);
+    });
+
+    it('should reconstruct path with moves', () => {
+      const gameState = GameStateFactory.createNewGame();
+      const mockMove = {
+        from: { location: Locations.STOCK, position: 0 },
+        to: { location: Locations.DRAW, position: 0 },
+        cards: [new Card(Ranks.ACE, Suits.HEARTS)]
+      };
+      
+      const parentNode = {
+        state: gameState,
+        gCost: 0,
+        hCost: 0,
+        fCost: 0,
+        parent: null,
+        move: null
+      };
+      
+      const childNode = {
+        state: gameState,
+        gCost: 1,
+        hCost: 0,
+        fCost: 1,
+        parent: parentNode,
+        move: mockMove
+      };
+      
+      const path = AStarSearch.reconstructPath(childNode);
+      expect(path).toEqual([mockMove]);
     });
   });
 });
