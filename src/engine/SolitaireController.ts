@@ -1,0 +1,254 @@
+
+import { GameState } from '../types/GameState';
+import { Move } from '../types/Move';
+import { Card } from '../types/Card';
+import { CardPosition } from '../types/CardPosition';
+import { CardPile } from '../types/CardPile';
+import { Locations, Ranks, Suits } from '../types/enums';
+
+export class SolitaireController {
+  
+  static getMovableCards(state: GameState): Card[][] {
+    const movableCards: Card[][] = [];
+
+    // Check draw pile
+    const drawTop = state.draw.getTopCard();
+    if (drawTop && drawTop.faceUp) {
+      movableCards.push([drawTop]);
+    }
+
+    // Check tableau columns
+    state.tableau.forEach((pile, columnIndex) => {
+      const cards = pile.cards;
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (card.faceUp) {
+          // Get sequence of cards from this position to the end
+          const sequence = cards.slice(i);
+          if (this.isValidTableauSequence(sequence)) {
+            movableCards.push(sequence);
+          }
+        }
+      }
+    });
+
+    // Check foundation piles (only top card is movable)
+    Object.values(state.foundations).forEach(pile => {
+      const topCard = pile.getTopCard();
+      if (topCard) {
+        movableCards.push([topCard]);
+      }
+    });
+
+    return movableCards;
+  }
+
+  static getLegalMoves(state: GameState): Move[] {
+    const moves: Move[] = [];
+    const movableCardSequences = this.getMovableCards(state);
+
+    movableCardSequences.forEach(cardSequence => {
+      const firstCard = cardSequence[0];
+      
+      // Try moving to tableau columns
+      state.tableau.forEach((pile, columnIndex) => {
+        if (pile.canAccept(firstCard)) {
+          const fromPos = this.getCardPosition(state, firstCard);
+          const toPos = new CardPosition(Locations.TABLEAU, pile.cards.length, columnIndex);
+          moves.push(new Move(fromPos, toPos, cardSequence));
+        }
+      });
+
+      // Try moving to foundations (only single cards)
+      if (cardSequence.length === 1) {
+        const card = cardSequence[0];
+        Object.entries(state.foundations).forEach(([location, pile]) => {
+          if (pile.canAccept(card)) {
+            const fromPos = this.getCardPosition(state, card);
+            const toPos = new CardPosition(location as Locations, pile.cards.length);
+            moves.push(new Move(fromPos, toPos, [card]));
+          }
+        });
+      }
+    });
+
+    // Add stock to draw move if stock has cards
+    if (state.stock.cards.length > 0) {
+      const fromPos = new CardPosition(Locations.STOCK, state.stock.cards.length - 1);
+      const toPos = new CardPosition(Locations.DRAW, state.draw.cards.length);
+      const topCard = state.stock.getTopCard()!;
+      moves.push(new Move(fromPos, toPos, [topCard]));
+    }
+
+    return moves;
+  }
+
+  static applyMove(state: GameState, move: Move): GameState {
+    const newState = this.cloneState(state);
+    
+    // Remove cards from source
+    this.removeCardsFromSource(newState, move.from, move.cards);
+    
+    // Add cards to destination
+    this.addCardsToDestination(newState, move.to, move.cards);
+    
+    // Flip face-down cards that are now exposed
+    this.flipExposedCards(newState);
+    
+    return newState;
+  }
+
+  static cloneState(state: GameState): GameState {
+    return {
+      stock: state.stock.clone(),
+      draw: state.draw.clone(),
+      tableau: state.tableau.map(pile => pile.clone()),
+      foundations: {
+        [Locations.FOUNDATION_HEARTS]: state.foundations[Locations.FOUNDATION_HEARTS].clone(),
+        [Locations.FOUNDATION_DIAMONDS]: state.foundations[Locations.FOUNDATION_DIAMONDS].clone(),
+        [Locations.FOUNDATION_CLUBS]: state.foundations[Locations.FOUNDATION_CLUBS].clone(),
+        [Locations.FOUNDATION_SPADES]: state.foundations[Locations.FOUNDATION_SPADES].clone(),
+      }
+    };
+  }
+
+  static hashState(state: GameState): string {
+    const parts: string[] = [];
+    
+    parts.push('S:' + state.stock.cards.map(c => c.toString() + (c.faceUp ? 'U' : 'D')).join(','));
+    parts.push('D:' + state.draw.cards.map(c => c.toString()).join(','));
+    
+    state.tableau.forEach((pile, i) => {
+      parts.push(`T${i}:` + pile.cards.map(c => c.toString() + (c.faceUp ? 'U' : 'D')).join(','));
+    });
+    
+    Object.entries(state.foundations).forEach(([loc, pile]) => {
+      parts.push(`${loc}:` + pile.cards.map(c => c.toString()).join(','));
+    });
+    
+    return parts.join('|');
+  }
+
+  static isWinState(state: GameState): boolean {
+    // Win condition: all cards are in foundation piles
+    const totalFoundationCards = Object.values(state.foundations)
+      .reduce((sum, pile) => sum + pile.cards.length, 0);
+    
+    return totalFoundationCards === 52;
+  }
+
+  static evaluateHeuristic(state: GameState): number {
+    let score = 0;
+    
+    // Cards in foundations (positive score)
+    Object.values(state.foundations).forEach(pile => {
+      score += pile.cards.length * 10;
+    });
+    
+    // Face-up cards in tableau (positive score)
+    state.tableau.forEach(pile => {
+      pile.cards.forEach(card => {
+        if (card.faceUp) score += 2;
+      });
+    });
+    
+    // Exposed Kings (positive score for empty tableau spots)
+    const emptyTableauSpots = state.tableau.filter(pile => pile.cards.length === 0).length;
+    score += emptyTableauSpots * 5;
+    
+    // Cards in stock/draw (negative score - we want to minimize these)
+    score -= (state.stock.cards.length + state.draw.cards.length);
+    
+    return score;
+  }
+
+  private static isValidTableauSequence(cards: Card[]): boolean {
+    if (cards.length === 1) return true;
+    
+    for (let i = 0; i < cards.length - 1; i++) {
+      const current = cards[i];
+      const next = cards[i + 1];
+      
+      if (current.colour === next.colour || current.rank !== next.rank + 1) {
+        return false;
+      }
+    }
+    
+    return true;
+  }
+
+  private static getCardPosition(state: GameState, card: Card): CardPosition {
+    // Search in draw pile
+    const drawIndex = state.draw.cards.indexOf(card);
+    if (drawIndex !== -1) {
+      return new CardPosition(Locations.DRAW, drawIndex);
+    }
+    
+    // Search in tableau
+    state.tableau.forEach((pile, columnIndex) => {
+      const cardIndex = pile.cards.indexOf(card);
+      if (cardIndex !== -1) {
+        return new CardPosition(Locations.TABLEAU, cardIndex, columnIndex);
+      }
+    });
+    
+    // Search in foundations
+    Object.entries(state.foundations).forEach(([location, pile]) => {
+      const cardIndex = pile.cards.indexOf(card);
+      if (cardIndex !== -1) {
+        return new CardPosition(location as Locations, cardIndex);
+      }
+    });
+    
+    throw new Error('Card not found in game state');
+  }
+
+  private static removeCardsFromSource(state: GameState, from: CardPosition, cards: Card[]): void {
+    switch (from.location) {
+      case Locations.STOCK:
+        state.stock.cards.splice(from.position, cards.length);
+        break;
+      case Locations.DRAW:
+        state.draw.cards.splice(from.position, cards.length);
+        break;
+      case Locations.TABLEAU:
+        state.tableau[from.column].cards.splice(from.position, cards.length);
+        break;
+      default:
+        if (from.location in state.foundations) {
+          state.foundations[from.location as keyof typeof state.foundations].cards.splice(from.position, cards.length);
+        }
+    }
+  }
+
+  private static addCardsToDestination(state: GameState, to: CardPosition, cards: Card[]): void {
+    const updatedCards = cards.map(card => {
+      const newCard = new Card(card.rank, card.suit, to.location, to.position, true);
+      return newCard;
+    });
+
+    switch (to.location) {
+      case Locations.DRAW:
+        state.draw.cards.push(...updatedCards);
+        break;
+      case Locations.TABLEAU:
+        state.tableau[to.column].cards.push(...updatedCards);
+        break;
+      default:
+        if (to.location in state.foundations) {
+          state.foundations[to.location as keyof typeof state.foundations].cards.push(...updatedCards);
+        }
+    }
+  }
+
+  private static flipExposedCards(state: GameState): void {
+    state.tableau.forEach(pile => {
+      if (pile.cards.length > 0) {
+        const topCard = pile.cards[pile.cards.length - 1];
+        if (!topCard.faceUp) {
+          topCard.faceUp = true;
+        }
+      }
+    });
+  }
+}
