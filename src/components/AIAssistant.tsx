@@ -18,21 +18,28 @@ const AIAssistant = ({ gameState, isSearching, isWin, solution }: AIAssistantPro
     if (isSearching) {
       return 'Calculating...';
     }
+    // Only show "Analyzing..." if we haven't received a solution result yet
+    // Once we have a result (null or array), we should display it
     if (solution === null) {
-      return 'Analyzing...';
-    }
-    if (solution.length === 0) {
       return 'No solution found';
     }
-    return `${solution.length} moves to win`;
+    if (solution && solution.length === 0) {
+      return 'Already solved!';
+    }
+    if (solution && solution.length > 0) {
+      return `${solution.length} moves to win`;
+    }
+    // This should only show during initial load before first search
+    return 'Analyzing...';
   };
 
   const getSolutionColor = () => {
     if (isWin) return 'text-green-400';
-    if (isSearching || solution === null) return 'text-yellow-400';
-    if (solution && solution.length === 0) return 'text-red-400';
+    if (isSearching) return 'text-yellow-400';
+    if (solution === null) return 'text-red-400';
+    if (solution && solution.length === 0) return 'text-green-400';
     if (solution && solution.length > 0) return 'text-green-400';
-    return 'text-red-400';
+    return 'text-yellow-400';
   };
 
   return (
