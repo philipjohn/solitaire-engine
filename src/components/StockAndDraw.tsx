@@ -9,6 +9,8 @@ interface StockAndDrawProps {
 }
 
 const StockAndDraw = ({ gameState, onStockClick, onCardDragStart }: StockAndDrawProps) => {
+  const drawCards = gameState.draw.cards;
+  
   return (
     <div className="flex gap-4">
       {/* Stock Pile */}
@@ -21,14 +23,27 @@ const StockAndDraw = ({ gameState, onStockClick, onCardDragStart }: StockAndDraw
       </div>
 
       {/* Draw Pile */}
-      <div>
-        <PlayingCard 
-          card={gameState.draw.getTopCard() || undefined}
-          placeholder={!gameState.draw.getTopCard()}
-          draggable={!!gameState.draw.getTopCard()}
-          onDragStart={(e) => gameState.draw.getTopCard() && onCardDragStart(e, gameState.draw.getTopCard(), { source: 'draw' })}
-          className={gameState.draw.getTopCard() ? "cursor-move" : ""}
-        />
+      <div className="relative w-20 h-28">
+        {drawCards.length === 0 ? (
+          <PlayingCard 
+            placeholder={true}
+            className=""
+          />
+        ) : (
+          drawCards.map((card, index) => (
+            <PlayingCard 
+              key={`draw-${card.rank}-${card.suit}-${index}`}
+              card={card}
+              draggable={index === drawCards.length - 1} // Only top card is draggable
+              onDragStart={(e) => index === drawCards.length - 1 && onCardDragStart(e, card, { source: 'draw' })}
+              className={`absolute ${index === drawCards.length - 1 ? "cursor-move" : ""}`}
+              style={{ 
+                left: `${index * 12}px`, // Offset each card 12px to the right
+                zIndex: index + 10,
+              }}
+            />
+          ))
+        )}
       </div>
     </div>
   );
