@@ -30,15 +30,16 @@ const StockAndDraw = ({ gameState, onStockClick, onCardDragStart }: StockAndDraw
             className=""
           />
         ) : (
-          drawCards.map((card, index) => (
+          drawCards.slice(-3).map((card, index) => (
             <PlayingCard 
               key={`draw-${card.rank}-${card.suit}-${index}`}
               card={card}
-              draggable={index === drawCards.length - 1} // Only top card is draggable
-              onDragStart={(e) => index === drawCards.length - 1 && onCardDragStart(e, card, { source: 'draw' })}
-              className={`absolute ${index === drawCards.length - 1 ? "cursor-move" : ""}`}
+              draggable={index === drawCards.slice(-3).length - 1} // Only top card is draggable
+              onDragStart={(e) => index === drawCards.slice(-3).length - 1 && onCardDragStart(e, card, { source: 'draw' })}
+              className={`absolute ${index === drawCards.slice(-3).length - 1 ? "cursor-move" : ""}`}
               style={{ 
-                left: `${index * 12}px`, // Offset each card 12px to the right
+                left: `${index * 2}px`, // Small 2px offset to show card edges
+                top: `${index * 1}px`, // Tiny vertical offset
                 zIndex: index + 10,
               }}
             />
