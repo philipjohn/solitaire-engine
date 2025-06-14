@@ -26,6 +26,17 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
         const maxOffset = calculateCardOffset(cards, cards.length);
         const minHeight = Math.max(112, 112 + maxOffset); // Card height + total stacking offset
         
+        // Debug logging for column 1
+        if (index === 0 && cards.length > 0) {
+          console.log(`Column ${index + 1} cards:`, cards.map((card, idx) => ({
+            cardIndex: idx,
+            card: `${card.rank} of ${card.suit}`,
+            faceUp: card.faceUp,
+            zIndex: idx + 1,
+            topOffset: calculateCardOffset(cards, idx)
+          })));
+        }
+        
         return (
           <div key={index} className="flex flex-col items-center">
             <div className="text-white text-sm font-semibold mb-2 text-center">
