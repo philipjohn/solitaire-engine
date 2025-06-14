@@ -12,7 +12,16 @@ export const useGameState = () => {
   // Automatically calculate solution when game state changes significantly
   useEffect(() => {
     const calculateSolutionAutomatically = async () => {
-      if (isSearching) return;
+      if (isSearching) {
+        console.log('Search already in progress, skipping...');
+        return;
+      }
+      
+      // Don't recalculate if we already have a solution and the game isn't significantly different
+      if (solution !== null) {
+        console.log('Solution already exists, skipping recalculation...');
+        return;
+      }
       
       setIsSearching(true);
       console.log('Auto-calculating solution...');
@@ -37,8 +46,8 @@ export const useGameState = () => {
     gameState.stock.cards.length, 
     gameState.draw.cards.length, 
     gameState.tableau.map(pile => pile.cards.length).join(','), 
-    Object.values(gameState.foundations).map(pile => pile.cards.length).join(','),
-    isSearching
+    Object.values(gameState.foundations).map(pile => pile.cards.length).join(',')
+    // Removed isSearching from dependencies to prevent infinite loop
   ]);
 
   const newGame = () => {
@@ -69,6 +78,8 @@ export const useGameState = () => {
     
     setGameState(newState);
     setMoveHistory(newHistory);
+    // Clear solution when state changes via undo
+    setSolution(null);
     console.log('Undid move:', lastMove);
   };
 
@@ -76,6 +87,8 @@ export const useGameState = () => {
     const newState = SolitaireController.applyMove(gameState, move);
     setGameState(newState);
     setMoveHistory(prev => [...prev, move]);
+    // Clear solution when state changes via move
+    setSolution(null);
   };
 
   return {
