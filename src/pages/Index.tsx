@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { GameStateFactory, SolitaireController, AStarSearch } from '../engine';
+import { GameStateFactory, SolitaireController, AStarSearch, Move, CardPosition, Locations } from '../engine';
 import GameHeader from '../components/GameHeader';
 import GameBoard from '../components/GameBoard';
 import GameActions from '../components/GameActions';
@@ -55,11 +55,70 @@ const Index = () => {
     
     if (!draggedCard) return;
 
-    // TODO: Implement move validation and state update logic
-    // This would involve checking if the move is legal using SolitaireController.getLegalMoves
-    // and then applying the move using SolitaireController.applyMove
+    try {
+      // Get all legal moves from current state
+      const legalMoves = SolitaireController.getLegalMoves(gameState);
+      
+      // Find a matching move based on the drag/drop action
+      const matchingMove = legalMoves.find(move => {
+        // Check if this move matches what the user is trying to do
+        return isMatchingMove(move, draggedCard, targetInfo);
+      });
+
+      if (matchingMove) {
+        console.log('Applying move:', matchingMove);
+        const newState = SolitaireController.applyMove(gameState, matchingMove);
+        setGameState(newState);
+      } else {
+        console.log('Invalid move - no legal move found for this action');
+      }
+    } catch (error) {
+      console.error('Error applying move:', error);
+    }
     
     setDraggedCard(null);
+  };
+
+  const isMatchingMove = (move: Move, draggedCard: any, targetInfo: any): boolean => {
+    const { card, sourceInfo } = draggedCard;
+    
+    // Check if the card being moved matches
+    if (move.cards.length === 0 || move.cards[0].rank !== card.rank || move.cards[0].suit !== card.suit) {
+      return false;
+    }
+
+    // Check source location match
+    if (sourceInfo.source === 'tableau' && move.from.location !== Locations.TABLEAU) {
+      return false;
+    }
+    if (sourceInfo.source === 'draw' && move.from.location !== Locations.DRAW) {
+      return false;
+    }
+    if (sourceInfo.source === 'tableau' && move.from.column !== sourceInfo.column) {
+      return false;
+    }
+
+    // Check target location match
+    if (targetInfo.target === 'foundation') {
+      const foundationLocation = getFoundationLocation(targetInfo.suit);
+      return move.to.location === foundationLocation;
+    }
+    
+    if (targetInfo.target === 'tableau') {
+      return move.to.location === Locations.TABLEAU && move.to.column === targetInfo.column;
+    }
+
+    return false;
+  };
+
+  const getFoundationLocation = (suit: string): Locations => {
+    switch (suit) {
+      case 'HEARTS': return Locations.FOUNDATION_HEARTS;
+      case 'DIAMONDS': return Locations.FOUNDATION_DIAMONDS;
+      case 'CLUBS': return Locations.FOUNDATION_CLUBS;
+      case 'SPADES': return Locations.FOUNDATION_SPADES;
+      default: throw new Error('Invalid suit');
+    }
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -68,8 +127,19 @@ const Index = () => {
   };
 
   const handleStockClick = () => {
-    // TODO: Implement stock to draw move
-    console.log('Stock clicked - implement draw card');
+    // Get legal moves and find stock to draw move
+    const legalMoves = SolitaireController.getLegalMoves(gameState);
+    const stockMove = legalMoves.find(move => 
+      move.from.location === Locations.STOCK && move.to.location === Locations.DRAW
+    );
+    
+    if (stockMove) {
+      console.log('Drawing card from stock');
+      const newState = SolitaireController.applyMove(gameState, stockMove);
+      setGameState(newState);
+    } else {
+      console.log('No cards in stock to draw');
+    }
   };
 
   const isWin = SolitaireController.isWinState(gameState);
