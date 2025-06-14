@@ -120,7 +120,7 @@ const Index = () => {
                 <div className="text-white text-sm font-semibold mb-2 text-center">
                   {index + 1}
                 </div>
-                <div className="space-y-1">
+                <div className="relative">
                   {pile.cards.length === 0 ? (
                     <PlayingCard placeholder placeholderText="K" />
                   ) : (
@@ -128,9 +128,9 @@ const Index = () => {
                       <PlayingCard
                         key={cardIndex}
                         card={card}
-                        className="relative"
+                        className="absolute"
                         style={{ 
-                          marginTop: cardIndex === 0 ? '0' : '-20px',
+                          top: `${cardIndex * 20}px`,
                           zIndex: cardIndex
                         }}
                       />
