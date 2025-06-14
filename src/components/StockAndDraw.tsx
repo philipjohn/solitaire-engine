@@ -37,7 +37,8 @@ const StockAndDraw = ({ gameState, onStockClick, onCardDragStart }: StockAndDraw
               draggable={index === drawCards.slice(-3).length - 1} // Only top card is draggable
               onDragStart={(e) => index === drawCards.slice(-3).length - 1 && onCardDragStart(e, card, { source: 'draw' })}
               className={`absolute ${index === drawCards.slice(-3).length - 1 ? "cursor-move" : ""}`}
-              style={{ 
+              style={{
+                position: 'absolute',
                 left: `${index * 16}px`, // 0px, 16px, 32px offsets
                 top: 0, // All cards at top: 0
                 zIndex: index + 10,
