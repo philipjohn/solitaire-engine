@@ -8,6 +8,7 @@ export const useGameState = () => {
   const [gameState, setGameState] = useState(() => initialGameState);
   const [moveHistory, setMoveHistory] = useState<Move[]>([]);
   const [solution, setSolution] = useState<any[] | null>(null);
+  const [winningRoutes, setWinningRoutes] = useState<number | null>(null);
   const [isSearching, setIsSearching] = useState(false);
 
   // Automatically calculate solution when game state changes significantly
@@ -19,23 +20,30 @@ export const useGameState = () => {
       }
       
       // Don't recalculate if we already have a solution and the game isn't significantly different
-      if (solution !== null) {
-        console.log('Solution already exists, skipping recalculation...');
+      if (solution !== null && winningRoutes !== null) {
+        console.log('Solution and routes already exist, skipping recalculation...');
         return;
       }
       
       setIsSearching(true);
-      console.log('Auto-calculating solution...');
+      console.log('Auto-calculating solution and winning routes...');
       
       // Use setTimeout to prevent blocking the UI
       setTimeout(() => {
         try {
+          // First get a single solution path
           const moves = AStarSearch.aStarSearch(gameState);
           setSolution(moves);
           console.log('Auto-solution calculated:', moves ? `${moves.length} moves` : 'No solution');
+          
+          // Then count all possible winning routes
+          const routes = AStarSearch.countWinningRoutes(gameState);
+          setWinningRoutes(routes);
+          console.log('Winning routes calculated:', routes);
         } catch (error) {
-          console.error('Auto-solution calculation failed:', error);
+          console.error('Auto-solution/routes calculation failed:', error);
           setSolution(null);
+          setWinningRoutes(null);
         } finally {
           setIsSearching(false);
         }
@@ -57,6 +65,7 @@ export const useGameState = () => {
     setGameState(newGameState);
     setMoveHistory([]);
     setSolution(null);
+    setWinningRoutes(null);
     setIsSearching(false);
   };
 
@@ -80,8 +89,9 @@ export const useGameState = () => {
     
     setGameState(newState);
     setMoveHistory(newHistory);
-    // Clear solution when state changes via undo
+    // Clear solution and routes when state changes via undo
     setSolution(null);
+    setWinningRoutes(null);
     console.log('Undid move, remaining moves:', newHistory.length);
   };
 
@@ -94,14 +104,16 @@ export const useGameState = () => {
       setMoveHistory(prev => [...prev, move]);
     }
     
-    // Clear solution when state changes via move
+    // Clear solution and routes when state changes via move
     setSolution(null);
+    setWinningRoutes(null);
   };
 
   return {
     gameState,
     moveHistory,
     solution,
+    winningRoutes,
     isSearching,
     newGame,
     restart,

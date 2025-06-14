@@ -8,9 +8,10 @@ interface AIAssistantProps {
   isSearching: boolean;
   isWin: boolean;
   solution: any[] | null;
+  winningRoutes: number | null;
 }
 
-const AIAssistant = ({ gameState, isSearching, isWin, solution }: AIAssistantProps) => {
+const AIAssistant = ({ gameState, isSearching, isWin, solution, winningRoutes }: AIAssistantProps) => {
   const getSolutionText = () => {
     if (isWin) {
       return 'Game Won!';
@@ -27,6 +28,9 @@ const AIAssistant = ({ gameState, isSearching, isWin, solution }: AIAssistantPro
       return 'Already solved!';
     }
     if (solution && solution.length > 0) {
+      if (winningRoutes !== null) {
+        return `${winningRoutes} winning routes`;
+      }
       return `${solution.length} moves to win`;
     }
     // This should only show during initial load before first search
@@ -62,6 +66,12 @@ const AIAssistant = ({ gameState, isSearching, isWin, solution }: AIAssistantPro
                 {getSolutionText()}
               </span>
             </div>
+            {solution && solution.length > 0 && winningRoutes !== null && (
+              <div className="flex justify-between text-xs text-gray-300">
+                <span>Shortest Path:</span>
+                <span>{solution.length} moves</span>
+              </div>
+            )}
             {isWin && (
               <div className="text-green-400 text-center text-sm mt-2 font-semibold">
                 🎉 Congratulations! 🎉

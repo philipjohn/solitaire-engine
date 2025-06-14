@@ -1,63 +1,88 @@
-import { SolitaireController } from '../engine';
-import GameHeader from '../components/GameHeader';
-import GameBoard from '../components/GameBoard';
-import GameActions from '../components/GameActions';
-import GameStats from '../components/GameStats';
-import AIAssistant from '../components/AIAssistant';
-import HeuristicPanel from '../components/HeuristicPanel';
-import { useGameState } from '../hooks/useGameState';
-import { useDragAndDrop } from '../hooks/useDragAndDrop';
-import { useStockPile } from '../hooks/useStockPile';
+import React, { useState, useEffect } from 'react';
+import GameBoard from '@/components/GameBoard';
+import GameHeader from '@/components/GameHeader';
+import GameStats from '@/components/GameStats';
+import GameActions from '@/components/GameActions';
+import AIAssistant from '@/components/AIAssistant';
+import { useGameState } from '@/hooks/useGameState';
+import { Card } from '@/types/Card';
+import { Move } from '@/types/Move';
+import { SolitaireController } from '@/engine';
 
 const Index = () => {
-  const {
-    gameState,
-    solution,
-    isSearching,
-    newGame,
-    restart,
-    undo,
-    applyMoveWithHistory
+  const { 
+    gameState, 
+    moveHistory, 
+    solution, 
+    winningRoutes, 
+    isSearching, 
+    newGame, 
+    restart, 
+    undo, 
+    applyMoveWithHistory 
   } = useGameState();
 
-  const {
-    handleCardDragStart,
-    handleCardDrop,
-    handleDragOver
-  } = useDragAndDrop(gameState, applyMoveWithHistory);
+  const [selectedCards, setSelectedCards] = useState<Card[]>([]);
+  const [isWin, setIsWin] = useState(false);
 
-  const { handleStockClick } = useStockPile(gameState, applyMoveWithHistory);
+  useEffect(() => {
+    setIsWin(SolitaireController.isWinState(gameState));
+  }, [gameState]);
 
-  const isWin = SolitaireController.isWinState(gameState);
+  const handleCardMove = (move: Move) => {
+    applyMoveWithHistory(move);
+    setSelectedCards([]);
+  };
+
+  const handleCardSelect = (card: Card) => {
+    if (selectedCards.length > 0 && selectedCards[0] === card) {
+      setSelectedCards([]); // Deselect if same card is clicked again
+    } else {
+      setSelectedCards([card]);
+    }
+  };
+
+  const handleEmptySpaceClick = () => {
+    setSelectedCards([]);
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 p-4">
-      <div className="max-w-7xl mx-auto">
-        <GameHeader />
-
-        <GameBoard 
-          gameState={gameState}
-          onStockClick={handleStockClick}
-          onCardDragStart={handleCardDragStart}
-          onCardDrop={handleCardDrop}
-          onDragOver={handleDragOver}
-        />
-
-        <GameActions 
-          onUndo={undo}
-          onRestart={restart}
-          onNewGame={newGame}
-        />
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <GameStats gameState={gameState} isWin={isWin} />
-          <AIAssistant 
-            gameState={gameState}
-            isSearching={isSearching}
-            isWin={isWin}
-            solution={solution}
-          />
-          <HeuristicPanel gameState={gameState} />
+    <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-600 to-green-400 p-4">
+      <div className="max-w-6xl mx-auto">
+        <GameHeader onNewGame={newGame} onRestart={restart} />
+        
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mt-6">
+          <div className="lg:col-span-3">
+            <GameBoard 
+              gameState={gameState}
+              onCardMove={handleCardMove}
+              selectedCards={selectedCards}
+              onCardSelect={handleCardSelect}
+              onEmptySpaceClick={handleEmptySpaceClick}
+            />
+          </div>
+          
+          <div className="space-y-4">
+            <GameStats 
+              moveCount={moveHistory.length}
+              isWin={isWin}
+            />
+            
+            <AIAssistant 
+              gameState={gameState}
+              isSearching={isSearching}
+              isWin={isWin}
+              solution={solution}
+              winningRoutes={winningRoutes}
+            />
+            
+            <GameActions 
+              onUndo={undo}
+              canUndo={moveHistory.length > 0}
+              onNewGame={newGame}
+              onRestart={restart}
+            />
+          </div>
         </div>
       </div>
     </div>

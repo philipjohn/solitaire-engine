@@ -129,6 +129,59 @@ export class AStarSearch {
     // No solution found within reasonable time/space constraints
     return null;
   }
+
+  // New method to count all possible winning routes
+  static countWinningRoutes(initialState: GameState): number {
+    console.log('Starting route counting search...');
+    
+    // If already won, there's 1 way (already there)
+    if (SolitaireController.isWinState(initialState)) {
+      console.log('Initial state is already a win state');
+      return 1;
+    }
+
+    const visitedStates = new Map<string, number>(); // Track visited states and their route counts
+    let totalRoutes = 0;
+    
+    const exploreRoutes = (state: GameState, depth: number): number => {
+      // Prevent infinite recursion
+      if (depth > 100) return 0;
+      
+      const stateHash = SolitaireController.hashState(state);
+      
+      // If we've already calculated routes for this state, return cached result
+      if (visitedStates.has(stateHash)) {
+        return visitedStates.get(stateHash)!;
+      }
+      
+      // If this is a win state, we found one route
+      if (SolitaireController.isWinState(state)) {
+        visitedStates.set(stateHash, 1);
+        return 1;
+      }
+      
+      let routesFromThisState = 0;
+      const legalMoves = SolitaireController.getLegalMoves(state);
+      
+      // Explore each possible move
+      for (const move of legalMoves) {
+        const newState = SolitaireController.applyMove(state, move);
+        const routesFromNewState = exploreRoutes(newState, depth + 1);
+        routesFromThisState += routesFromNewState;
+      }
+      
+      // Cache the result
+      visitedStates.set(stateHash, routesFromThisState);
+      return routesFromThisState;
+    };
+    
+    totalRoutes = exploreRoutes(initialState, 0);
+    
+    console.log(`Total winning routes found: ${totalRoutes}`);
+    console.log(`States explored: ${visitedStates.size}`);
+    
+    return totalRoutes;
+  }
   
   private static prioritizeMoves(moves: Move[], state: GameState): Move[] {
     // Sort moves to prioritize foundation moves and revealing face-down cards
