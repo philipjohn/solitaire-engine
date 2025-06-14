@@ -185,20 +185,21 @@ export class SolitaireController {
     }
     
     // Search in tableau
-    state.tableau.forEach((pile, columnIndex) => {
+    for (let columnIndex = 0; columnIndex < state.tableau.length; columnIndex++) {
+      const pile = state.tableau[columnIndex];
       const cardIndex = pile.cards.indexOf(card);
       if (cardIndex !== -1) {
         return new CardPosition(Locations.TABLEAU, cardIndex, columnIndex);
       }
-    });
+    }
     
     // Search in foundations
-    Object.entries(state.foundations).forEach(([location, pile]) => {
+    for (const [location, pile] of Object.entries(state.foundations)) {
       const cardIndex = pile.cards.indexOf(card);
       if (cardIndex !== -1) {
         return new CardPosition(location as Locations, cardIndex);
       }
-    });
+    }
     
     throw new Error('Card not found in game state');
   }
