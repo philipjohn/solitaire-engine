@@ -4,7 +4,8 @@ import { GameStateFactory, SolitaireController, AStarSearch, Move } from '../eng
 import { GameState } from '../types/GameState';
 
 export const useGameState = () => {
-  const [gameState, setGameState] = useState(() => GameStateFactory.createNewGame());
+  const [initialGameState, setInitialGameState] = useState(() => GameStateFactory.createNewGame());
+  const [gameState, setGameState] = useState(() => initialGameState);
   const [moveHistory, setMoveHistory] = useState<Move[]>([]);
   const [solution, setSolution] = useState<any[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -52,6 +53,7 @@ export const useGameState = () => {
 
   const newGame = () => {
     const newGameState = GameStateFactory.createNewGame();
+    setInitialGameState(newGameState);
     setGameState(newGameState);
     setMoveHistory([]);
     setSolution(null);
@@ -68,10 +70,10 @@ export const useGameState = () => {
       return;
     }
 
-    const lastMove = moveHistory[moveHistory.length - 1];
     const newHistory = moveHistory.slice(0, -1);
     
-    let newState = GameStateFactory.createNewGame();
+    // Start from the original initial game state and replay all moves except the last one
+    let newState = SolitaireController.cloneState(initialGameState);
     for (const move of newHistory) {
       newState = SolitaireController.applyMove(newState, move);
     }
@@ -80,7 +82,7 @@ export const useGameState = () => {
     setMoveHistory(newHistory);
     // Clear solution when state changes via undo
     setSolution(null);
-    console.log('Undid move:', lastMove);
+    console.log('Undid move, remaining moves:', newHistory.length);
   };
 
   const applyMoveWithHistory = (move: Move) => {
