@@ -1,9 +1,11 @@
-
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GameStateFactory, SolitaireController, AStarSearch } from '../engine';
 import { Undo, RotateCcw } from 'lucide-react';
+import { Suits } from '../types/enums';
+import PlayingCard from '../components/PlayingCard';
+import FoundationPile from '../components/FoundationPile';
 
 const Index = () => {
   const [gameState, setGameState] = useState(() => GameStateFactory.createNewGame());
@@ -67,8 +69,12 @@ const Index = () => {
             {/* Left Side: Stock and Draw */}
             <div className="flex gap-4">
               {/* Stock Pile */}
-              <div className="w-20 h-28 bg-green-800 border-2 border-green-600 rounded-lg flex items-center justify-center relative">
-                <div className="text-white text-xs font-semibold">Stock</div>
+              <div className="relative">
+                <PlayingCard 
+                  faceDown={gameState.stock.cards.length > 0}
+                  placeholder={gameState.stock.cards.length === 0}
+                  placeholderText="Stock"
+                />
                 {gameState.stock.cards.length > 0 && (
                   <div className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
                     {gameState.stock.cards.length}
@@ -77,50 +83,33 @@ const Index = () => {
               </div>
 
               {/* Draw Pile */}
-              <div className="w-20 h-28 bg-green-800 border-2 border-green-600 rounded-lg flex items-center justify-center relative">
-                {gameState.draw.getTopCard() ? (
-                  <div className="bg-white rounded p-1 text-center text-xs font-bold">
-                    {gameState.draw.getTopCard()?.toString()}
-                  </div>
-                ) : (
-                  <div className="text-white text-xs font-semibold">Draw</div>
-                )}
+              <div>
+                <PlayingCard 
+                  card={gameState.draw.getTopCard() || undefined}
+                  placeholder={!gameState.draw.getTopCard()}
+                  placeholderText="Draw"
+                />
               </div>
             </div>
 
             {/* Right Side: Foundation Piles */}
             <div className="flex gap-4">
-              {/* Hearts Foundation */}
-              <div className="w-20 h-28 bg-red-800 border-2 border-red-600 rounded-lg flex flex-col items-center justify-center">
-                <div className="text-white text-xs font-semibold mb-1">♥</div>
-                <div className="text-white text-xs">
-                  {gameState.foundations.FOUNDATION_HEARTS.getTopCard()?.toString() || 'A'}
-                </div>
-              </div>
-
-              {/* Diamonds Foundation */}
-              <div className="w-20 h-28 bg-red-800 border-2 border-red-600 rounded-lg flex flex-col items-center justify-center">
-                <div className="text-white text-xs font-semibold mb-1">♦</div>
-                <div className="text-white text-xs">
-                  {gameState.foundations.FOUNDATION_DIAMONDS.getTopCard()?.toString() || 'A'}
-                </div>
-              </div>
-
-              {/* Clubs Foundation */}
-              <div className="w-20 h-28 bg-gray-800 border-2 border-gray-600 rounded-lg flex flex-col items-center justify-center">
-                <div className="text-white text-xs font-semibold mb-1">♣</div>
-                <div className="text-white text-xs">
-                  {gameState.foundations.FOUNDATION_CLUBS.getTopCard()?.toString() || 'A'}
-                </div>
-              </div>
-
-              {/* Spades Foundation */}
-              <div className="w-20 h-28 bg-gray-800 border-2 border-gray-600 rounded-lg flex flex-col items-center justify-center">
-                <div className="text-white text-xs font-semibold mb-1">♠</div>
-                <div className="text-white text-xs">
-                  {gameState.foundations.FOUNDATION_SPADES.getTopCard()?.toString() || 'A'}
-                </div>
-              </div>
+              <FoundationPile 
+                suit={Suits.HEARTS} 
+                topCard={gameState.foundations.FOUNDATION_HEARTS.getTopCard() || undefined} 
+              />
+              <FoundationPile 
+                suit={Suits.DIAMONDS} 
+                topCard={gameState.foundations.FOUNDATION_DIAMONDS.getTopCard() || undefined} 
+              />
+              <FoundationPile 
+                suit={Suits.CLUBS} 
+                topCard={gameState.foundations.FOUNDATION_CLUBS.getTopCard() || undefined} 
+              />
+              <FoundationPile 
+                suit={Suits.SPADES} 
+                topCard={gameState.foundations.FOUNDATION_SPADES.getTopCard() || undefined} 
+              />
             </div>
           </div>
 
@@ -133,26 +122,18 @@ const Index = () => {
                 </div>
                 <div className="space-y-1">
                   {pile.cards.length === 0 ? (
-                    <div className="w-20 h-28 bg-green-800 border-2 border-green-600 rounded-lg border-dashed flex items-center justify-center">
-                      <div className="text-green-400 text-xs">K</div>
-                    </div>
+                    <PlayingCard placeholder placeholderText="K" />
                   ) : (
                     pile.cards.map((card, cardIndex) => (
-                      <div
+                      <PlayingCard
                         key={cardIndex}
-                        className={`w-20 h-8 rounded flex items-center justify-center text-xs font-bold ${
-                          card.faceUp 
-                            ? 'bg-white text-black border border-gray-300' 
-                            : 'bg-blue-900 text-white border border-blue-700'
-                        }`}
+                        card={card}
+                        className="relative"
                         style={{ 
                           marginTop: cardIndex === 0 ? '0' : '-20px',
-                          position: 'relative',
                           zIndex: cardIndex
                         }}
-                      >
-                        {card.faceUp ? card.toString() : '???'}
-                      </div>
+                      />
                     ))
                   )}
                 </div>
