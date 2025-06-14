@@ -1,4 +1,3 @@
-
 import { GameState } from '../types/GameState';
 import { Move } from '../types/Move';
 import { AStarCore } from './search/AStarCore';
@@ -6,7 +5,7 @@ import { RouteCounter } from './search/RouteCounter';
 import { PathReconstruction } from './search/PathReconstruction';
 
 // Re-export SearchNode for backwards compatibility
-export { SearchNode } from './search/SearchNode';
+export type { SearchNode } from './search/SearchNode';
 
 export class AStarSearch {
   // Main search methods
