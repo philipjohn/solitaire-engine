@@ -89,6 +89,14 @@ export class SolitaireController {
   static applyMove(state: GameState, move: Move): GameState {
     const newState = this.cloneState(state);
     
+    // Handle cycling draw cards back to stock
+    if (move.from.location === Locations.DRAW && move.to.location === Locations.STOCK) {
+      // Clear draw pile and add cards to stock (reversed, face down)
+      newState.draw.cards = [];
+      newState.stock.cards = move.cards;
+      return newState;
+    }
+    
     // Handle 3-card draw specifically
     if (move.from.location === Locations.STOCK && move.to.location === Locations.DRAW) {
       // Remove cards from stock (from the end)

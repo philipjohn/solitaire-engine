@@ -3,20 +3,31 @@ import { SolitaireController, Card } from '../engine';
 import { Locations } from '../types/enums';
 import { GameState } from '../types/GameState';
 import { Move } from '../types/Move';
+import { CardPosition } from '../types/CardPosition';
 
-export const useStockPile = (gameState: GameState, setGameState: (state: GameState) => void, applyMoveWithHistory: (move: Move) => void) => {
+export const useStockPile = (gameState: GameState, applyMoveWithHistory: (move: Move) => void) => {
   const handleStockClick = () => {
     if (gameState.stock.cards.length === 0 && gameState.draw.cards.length > 0) {
       console.log('Cycling draw cards back to stock');
-      const newState = SolitaireController.cloneState(gameState);
       
-      // Move all draw cards back to stock (reversed order, face down)
-      newState.stock.cards = [...gameState.draw.cards].reverse().map(card => {
+      // Create a move to cycle draw cards back to stock
+      const cardsToMove = [...gameState.draw.cards].reverse().map(card => {
         return new Card(card.rank, card.suit, Locations.STOCK, 0, false);
       });
+      
+      const move = new Move(
+        new CardPosition(Locations.DRAW, 0),
+        new CardPosition(Locations.STOCK, 0),
+        cardsToMove
+      );
+      
+      // Apply the move using the same mechanism as other moves
+      const newState = SolitaireController.cloneState(gameState);
+      newState.stock.cards = cardsToMove;
       newState.draw.cards = [];
       
-      setGameState(newState);
+      // We need to manually apply this special move since it's not a regular game move
+      applyMoveWithHistory(move);
       return;
     }
 

@@ -1,4 +1,3 @@
-
 import { SolitaireController } from '../engine';
 import GameHeader from '../components/GameHeader';
 import GameBoard from '../components/GameBoard';
@@ -27,7 +26,7 @@ const Index = () => {
     handleDragOver
   } = useDragAndDrop(gameState, applyMoveWithHistory);
 
-  const { handleStockClick } = useStockPile(gameState, () => {}, applyMoveWithHistory);
+  const { handleStockClick } = useStockPile(gameState, applyMoveWithHistory);
 
   const isWin = SolitaireController.isWinState(gameState);
 
