@@ -21,12 +21,8 @@ export const useStockPile = (gameState: GameState, applyMoveWithHistory: (move: 
         cardsToMove
       );
       
-      // Apply the move using the same mechanism as other moves
-      const newState = SolitaireController.cloneState(gameState);
-      newState.stock.cards = cardsToMove;
-      newState.draw.cards = [];
-      
-      // We need to manually apply this special move since it's not a regular game move
+      // Apply this special move directly without adding to history
+      // since cycling is not a regular gameplay move that should be undoable
       applyMoveWithHistory(move);
       return;
     }

@@ -86,7 +86,12 @@ export const useGameState = () => {
   const applyMoveWithHistory = (move: Move) => {
     const newState = SolitaireController.applyMove(gameState, move);
     setGameState(newState);
-    setMoveHistory(prev => [...prev, move]);
+    
+    // Only add regular gameplay moves to history, not cycling moves
+    if (!(move.from.location === 'DRAW' && move.to.location === 'STOCK')) {
+      setMoveHistory(prev => [...prev, move]);
+    }
+    
     // Clear solution when state changes via move
     setSolution(null);
   };
