@@ -25,6 +25,7 @@ export class AStarSearch {
 
     const openSet = new PriorityQueue<SearchNode>();
     const closedSet = new Set<string>();
+    const visitedStates = new Map<string, number>(); // Track visited states with their g-cost
     
     const startNode: SearchNode = {
       state: initialState,
@@ -39,8 +40,10 @@ export class AStarSearch {
     openSet.enqueue(startNode, startNode.fCost);
     
     let iterations = 0;
-    const maxIterations = 5000; // Reduced for performance
+    const maxIterations = 10000; // Increased limit
     let bestScore = startNode.hCost;
+    let stagnantIterations = 0;
+    const maxStagnantIterations = 1000;
     
     console.log(`Initial heuristic score: ${startNode.hCost}`);
     
@@ -52,16 +55,30 @@ export class AStarSearch {
       
       const stateHash = SolitaireController.hashState(currentNode.state);
       
-      if (closedSet.has(stateHash)) {
-        continue;
+      // Skip if we've already processed this state with a better path
+      if (visitedStates.has(stateHash)) {
+        const previousGCost = visitedStates.get(stateHash)!;
+        if (currentNode.gCost >= previousGCost) {
+          continue;
+        }
       }
       
+      visitedStates.set(stateHash, currentNode.gCost);
       closedSet.add(stateHash);
       
-      // Track progress
+      // Check for progress
       if (currentNode.hCost > bestScore) {
         bestScore = currentNode.hCost;
+        stagnantIterations = 0;
         console.log(`Progress: iteration ${iterations}, best score: ${bestScore}`);
+      } else {
+        stagnantIterations++;
+      }
+      
+      // Early termination if no progress for too long
+      if (stagnantIterations > maxStagnantIterations) {
+        console.log(`Early termination: no progress for ${maxStagnantIterations} iterations`);
+        break;
       }
       
       // Check if we've reached the goal
@@ -70,15 +87,22 @@ export class AStarSearch {
         return this.reconstructPath(currentNode);
       }
       
-      // Generate successors
+      // Generate successors with better pruning
       const legalMoves = SolitaireController.getLegalMoves(currentNode.state);
       
-      for (const move of legalMoves) {
+      // Prioritize moves that seem more promising
+      const prioritizedMoves = this.prioritizeMoves(legalMoves, currentNode.state);
+      
+      for (const move of prioritizedMoves) {
         const newState = SolitaireController.applyMove(currentNode.state, move);
         const newStateHash = SolitaireController.hashState(newState);
         
-        if (closedSet.has(newStateHash)) {
-          continue;
+        // Skip if we've already visited this state with a better path
+        if (visitedStates.has(newStateHash)) {
+          const previousGCost = visitedStates.get(newStateHash)!;
+          if (currentNode.gCost + 1 >= previousGCost) {
+            continue;
+          }
         }
         
         const gCost = currentNode.gCost + 1; // Each move has cost 1
@@ -102,8 +126,42 @@ export class AStarSearch {
     console.log(`States explored: ${closedSet.size}`);
     console.log(`Best score achieved: ${bestScore}`);
     
-    // No solution found
+    // No solution found within reasonable time/space constraints
     return null;
+  }
+  
+  private static prioritizeMoves(moves: Move[], state: GameState): Move[] {
+    // Sort moves to prioritize foundation moves and revealing face-down cards
+    return moves.sort((a, b) => {
+      const aScore = this.scoreMoveImportance(a, state);
+      const bScore = this.scoreMoveImportance(b, state);
+      return bScore - aScore; // Higher score first
+    });
+  }
+  
+  private static scoreMoveImportance(move: Move, state: GameState): number {
+    let score = 0;
+    
+    // Prioritize moves to foundations
+    if (move.to.location.startsWith('FOUNDATION_')) {
+      score += 100;
+    }
+    
+    // Prioritize moves that reveal face-down cards
+    if (move.from.location === 'TABLEAU') {
+      const column = state.tableau[move.from.column];
+      const remainingCards = column.cards.slice(0, move.from.position);
+      if (remainingCards.length > 0 && !remainingCards[remainingCards.length - 1].faceUp) {
+        score += 50;
+      }
+    }
+    
+    // Slightly prefer moves involving higher-value cards
+    if (move.cards.length > 0) {
+      score += move.cards[0].rank;
+    }
+    
+    return score;
   }
   
   static reconstructPath(goalNode: SearchNode): Move[] {

@@ -1,0 +1,91 @@
+
+import { useState, useEffect } from 'react';
+import { GameStateFactory, SolitaireController, AStarSearch, Move } from '../engine';
+import { GameState } from '../types/GameState';
+
+export const useGameState = () => {
+  const [gameState, setGameState] = useState(() => GameStateFactory.createNewGame());
+  const [moveHistory, setMoveHistory] = useState<Move[]>([]);
+  const [solution, setSolution] = useState<any[] | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // Automatically calculate solution when game state changes significantly
+  useEffect(() => {
+    const calculateSolutionAutomatically = async () => {
+      if (isSearching) return;
+      
+      setIsSearching(true);
+      console.log('Auto-calculating solution...');
+      
+      // Use setTimeout to prevent blocking the UI
+      setTimeout(() => {
+        try {
+          const moves = AStarSearch.aStarSearch(gameState);
+          setSolution(moves);
+          console.log('Auto-solution calculated:', moves ? `${moves.length} moves` : 'No solution');
+        } catch (error) {
+          console.error('Auto-solution calculation failed:', error);
+          setSolution(null);
+        } finally {
+          setIsSearching(false);
+        }
+      }, 100);
+    };
+
+    calculateSolutionAutomatically();
+  }, [
+    gameState.stock.cards.length, 
+    gameState.draw.cards.length, 
+    gameState.tableau.map(pile => pile.cards.length).join(','), 
+    Object.values(gameState.foundations).map(pile => pile.cards.length).join(','),
+    isSearching
+  ]);
+
+  const newGame = () => {
+    const newGameState = GameStateFactory.createNewGame();
+    setGameState(newGameState);
+    setMoveHistory([]);
+    setSolution(null);
+    setIsSearching(false);
+  };
+
+  const restart = () => {
+    newGame();
+  };
+
+  const undo = () => {
+    if (moveHistory.length === 0) {
+      console.log('No moves to undo');
+      return;
+    }
+
+    const lastMove = moveHistory[moveHistory.length - 1];
+    const newHistory = moveHistory.slice(0, -1);
+    
+    let newState = GameStateFactory.createNewGame();
+    for (const move of newHistory) {
+      newState = SolitaireController.applyMove(newState, move);
+    }
+    
+    setGameState(newState);
+    setMoveHistory(newHistory);
+    console.log('Undid move:', lastMove);
+  };
+
+  const applyMoveWithHistory = (move: Move) => {
+    const newState = SolitaireController.applyMove(gameState, move);
+    setGameState(newState);
+    setMoveHistory(prev => [...prev, move]);
+  };
+
+  return {
+    gameState,
+    moveHistory,
+    solution,
+    isSearching,
+    newGame,
+    restart,
+    undo,
+    applyMoveWithHistory
+  };
+};
