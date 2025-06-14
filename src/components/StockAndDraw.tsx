@@ -16,7 +16,6 @@ const StockAndDraw = ({ gameState, onStockClick, onCardDragStart }: StockAndDraw
         <PlayingCard 
           faceDown={gameState.stock.cards.length > 0}
           placeholder={gameState.stock.cards.length === 0}
-          placeholderText="Stock"
           className="cursor-pointer hover:shadow-lg transition-shadow"
         />
       </div>
@@ -26,7 +25,6 @@ const StockAndDraw = ({ gameState, onStockClick, onCardDragStart }: StockAndDraw
         <PlayingCard 
           card={gameState.draw.getTopCard() || undefined}
           placeholder={!gameState.draw.getTopCard()}
-          placeholderText="Draw"
           draggable={!!gameState.draw.getTopCard()}
           onDragStart={(e) => gameState.draw.getTopCard() && onCardDragStart(e, gameState.draw.getTopCard(), { source: 'draw' })}
           className={gameState.draw.getTopCard() ? "cursor-move" : ""}

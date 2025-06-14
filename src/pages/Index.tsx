@@ -10,12 +10,14 @@ import HeuristicPanel from '../components/HeuristicPanel';
 
 const Index = () => {
   const [gameState, setGameState] = useState(() => GameStateFactory.createNewGame());
+  const [moveHistory, setMoveHistory] = useState<Move[]>([]);
   const [solution, setSolution] = useState<any[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [draggedCard, setDraggedCard] = useState<any>(null);
 
   const newGame = () => {
     setGameState(GameStateFactory.createNewGame());
+    setMoveHistory([]);
     setSolution(null);
   };
 
@@ -25,8 +27,24 @@ const Index = () => {
   };
 
   const undo = () => {
-    // TODO: Implement undo functionality
-    console.log('Undo clicked - to be implemented');
+    if (moveHistory.length === 0) {
+      console.log('No moves to undo');
+      return;
+    }
+
+    // Get the last move and remove it from history
+    const lastMove = moveHistory[moveHistory.length - 1];
+    const newHistory = moveHistory.slice(0, -1);
+    
+    // Recreate the game state by replaying all moves except the last one
+    let newState = GameStateFactory.createNewGame();
+    for (const move of newHistory) {
+      newState = SolitaireController.applyMove(newState, move);
+    }
+    
+    setGameState(newState);
+    setMoveHistory(newHistory);
+    console.log('Undid move:', lastMove);
   };
 
   const findSolution = async () => {
@@ -41,6 +59,12 @@ const Index = () => {
       console.error('Search failed:', error);
       setIsSearching(false);
     }
+  };
+
+  const applyMoveWithHistory = (move: Move) => {
+    const newState = SolitaireController.applyMove(gameState, move);
+    setGameState(newState);
+    setMoveHistory(prev => [...prev, move]);
   };
 
   const handleCardDragStart = (e: React.DragEvent, card: any, sourceInfo: any) => {
@@ -67,8 +91,7 @@ const Index = () => {
 
       if (matchingMove) {
         console.log('Applying move:', matchingMove);
-        const newState = SolitaireController.applyMove(gameState, matchingMove);
-        setGameState(newState);
+        applyMoveWithHistory(matchingMove);
       } else {
         console.log('Invalid move - no legal move found for this action');
       }
@@ -127,6 +150,24 @@ const Index = () => {
   };
 
   const handleStockClick = () => {
+    // If stock is empty, cycle draw cards back to stock
+    if (gameState.stock.cards.length === 0 && gameState.draw.cards.length > 0) {
+      console.log('Cycling draw cards back to stock');
+      const newState = SolitaireController.cloneState(gameState);
+      
+      // Move all draw cards back to stock (face down) and clear draw pile
+      newState.stock.cards = [...gameState.draw.cards].reverse().map(card => {
+        const newCard = { ...card };
+        newCard.faceUp = false;
+        newCard.location = Locations.STOCK;
+        return newCard;
+      });
+      newState.draw.cards = [];
+      
+      setGameState(newState);
+      return;
+    }
+
     // Get legal moves and find stock to draw move
     const legalMoves = SolitaireController.getLegalMoves(gameState);
     const stockMove = legalMoves.find(move => 
@@ -135,8 +176,7 @@ const Index = () => {
     
     if (stockMove) {
       console.log('Drawing card from stock');
-      const newState = SolitaireController.applyMove(gameState, stockMove);
-      setGameState(newState);
+      applyMoveWithHistory(stockMove);
     } else {
       console.log('No cards in stock to draw');
     }

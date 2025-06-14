@@ -39,10 +39,9 @@ const FoundationPile = ({ suit, topCard }: FoundationPileProps) => {
 
   return (
     <div className="w-20 h-28 bg-green-800 border-2 border-green-600 rounded-lg border-dashed flex flex-col items-center justify-center">
-      <div className={`${suitColor} mb-1`}>
+      <div className={`${suitColor}`}>
         {suitIcon}
       </div>
-      <div className="text-green-400 text-xs font-semibold">A</div>
     </div>
   );
 };
