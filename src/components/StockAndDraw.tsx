@@ -38,8 +38,8 @@ const StockAndDraw = ({ gameState, onStockClick, onCardDragStart }: StockAndDraw
               onDragStart={(e) => index === drawCards.slice(-3).length - 1 && onCardDragStart(e, card, { source: 'draw' })}
               className={`absolute ${index === drawCards.slice(-3).length - 1 ? "cursor-move" : ""}`}
               style={{ 
-                left: `${index * 2}px`, // Small 2px offset to show card edges
-                top: `${index * 1}px`, // Tiny vertical offset
+                left: `${index * 16}px`, // Larger 16px offset to show more of each card
+                top: `${index * 2}px`, // Small vertical offset
                 zIndex: index + 10,
               }}
             />
