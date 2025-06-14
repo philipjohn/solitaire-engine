@@ -1,4 +1,3 @@
-
 import { GameState } from '../types/GameState';
 import { Move } from '../types/Move';
 import { Card } from '../types/Card';
@@ -72,12 +71,16 @@ export class SolitaireController {
       }
     });
 
-    // Add stock to draw move if stock has cards
+    // Add stock to draw move if stock has cards (3-card draw)
     if (state.stock.cards.length > 0) {
-      const fromPos = new CardPosition(Locations.STOCK, state.stock.cards.length - 1);
+      const fromPos = new CardPosition(Locations.STOCK, 0);
       const toPos = new CardPosition(Locations.DRAW, state.draw.cards.length);
-      const topCard = state.stock.getTopCard()!;
-      moves.push(new Move(fromPos, toPos, [topCard]));
+      
+      // Draw up to 3 cards from stock to draw
+      const cardsToDraw = Math.min(3, state.stock.cards.length);
+      const cardsToMove = state.stock.cards.slice(-cardsToDraw);
+      
+      moves.push(new Move(fromPos, toPos, cardsToMove));
     }
 
     return moves;
@@ -86,11 +89,24 @@ export class SolitaireController {
   static applyMove(state: GameState, move: Move): GameState {
     const newState = this.cloneState(state);
     
-    // Remove cards from source
-    this.removeCardsFromSource(newState, move.from, move.cards);
-    
-    // Add cards to destination
-    this.addCardsToDestination(newState, move.to, move.cards);
+    // Handle 3-card draw specifically
+    if (move.from.location === Locations.STOCK && move.to.location === Locations.DRAW) {
+      // Remove cards from stock (from the end)
+      const cardsToDraw = move.cards.length;
+      newState.stock.cards.splice(-cardsToDraw, cardsToDraw);
+      
+      // Add cards to draw pile (face up)
+      const cardsToAdd = move.cards.map(card => 
+        new Card(card.rank, card.suit, Locations.DRAW, newState.draw.cards.length, true)
+      );
+      newState.draw.cards.push(...cardsToAdd);
+    } else {
+      // Remove cards from source
+      this.removeCardsFromSource(newState, move.from, move.cards);
+      
+      // Add cards to destination
+      this.addCardsToDestination(newState, move.to, move.cards);
+    }
     
     // Flip face-down cards that are now exposed
     this.flipExposedCards(newState);

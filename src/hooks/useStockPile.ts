@@ -10,6 +10,7 @@ export const useStockPile = (gameState: GameState, setGameState: (state: GameSta
       console.log('Cycling draw cards back to stock');
       const newState = SolitaireController.cloneState(gameState);
       
+      // Move all draw cards back to stock (reversed order, face down)
       newState.stock.cards = [...gameState.draw.cards].reverse().map(card => {
         return new Card(card.rank, card.suit, Locations.STOCK, 0, false);
       });
@@ -19,13 +20,14 @@ export const useStockPile = (gameState: GameState, setGameState: (state: GameSta
       return;
     }
 
+    // Find the stock-to-draw move (which now handles 3-card draw)
     const legalMoves = SolitaireController.getLegalMoves(gameState);
     const stockMove = legalMoves.find(move => 
       move.from.location === Locations.STOCK && move.to.location === Locations.DRAW
     );
     
     if (stockMove) {
-      console.log('Drawing card from stock');
+      console.log(`Drawing ${stockMove.cards.length} cards from stock`);
       applyMoveWithHistory(stockMove);
     } else {
       console.log('No cards in stock to draw');

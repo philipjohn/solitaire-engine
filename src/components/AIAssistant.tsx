@@ -30,6 +30,7 @@ const AIAssistant = ({ gameState, isSearching, isWin, solution }: AIAssistantPro
   const getSolutionColor = () => {
     if (isWin) return 'text-green-400';
     if (isSearching || solution === null) return 'text-yellow-400';
+    if (solution && solution.length === 0) return 'text-red-400';
     if (solution && solution.length > 0) return 'text-green-400';
     return 'text-red-400';
   };
