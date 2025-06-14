@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { GameStateFactory, SolitaireController, AStarSearch, Move } from '../engine';
 import { GameState } from '../types/GameState';
 
@@ -11,13 +11,18 @@ export const useGameState = () => {
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingWinnableGame, setIsLoadingWinnableGame] = useState(true);
 
-  // Function to find a winnable game
-  const findWinnableGame = async () => {
+  // Memoize game state hash for performance
+  const gameStateHash = useMemo(() => {
+    return gameState ? SolitaireController.hashState(gameState) : null;
+  }, [gameState]);
+
+  // Function to find a winnable game with optimizations
+  const findWinnableGame = useCallback(async () => {
     setIsLoadingWinnableGame(true);
     console.log('Searching for a winnable game...');
     
     let attempts = 0;
-    const maxAttempts = 10; // Prevent infinite loop
+    const maxAttempts = 5; // Reduced from 10 to speed up initial load
     
     while (attempts < maxAttempts) {
       attempts++;
@@ -25,8 +30,15 @@ export const useGameState = () => {
       
       const newGameState = GameStateFactory.createNewGame();
       
-      // Check if this game has winning routes
-      const routes = AStarSearch.countWinningRoutes(newGameState);
+      // Quick heuristic check first - if the game looks very difficult, skip it
+      const heuristic = SolitaireController.evaluateHeuristic(newGameState);
+      if (heuristic < -30) { // Skip games that look very unpromising
+        console.log(`Skipping game with poor heuristic: ${heuristic}`);
+        continue;
+      }
+      
+      // Check if this game has winning routes with limited exploration
+      const routes = AStarSearch.countWinningRoutesOptimized(newGameState, 1000); // Limit exploration
       console.log(`Game attempt ${attempts} has ${routes} winning routes`);
       
       if (routes > 0) {
@@ -35,60 +47,54 @@ export const useGameState = () => {
         setGameState(newGameState);
         setWinningRoutes(routes);
         
-        // Also calculate the solution
-        const moves = AStarSearch.aStarSearch(newGameState);
-        setSolution(moves);
-        console.log('Solution calculated:', moves ? `${moves.length} moves` : 'No solution');
+        // Calculate solution in background with timeout
+        setTimeout(() => {
+          const moves = AStarSearch.aStarSearchOptimized(newGameState);
+          setSolution(moves);
+          console.log('Solution calculated:', moves ? `${moves.length} moves` : 'No solution');
+        }, 100);
         
         setIsLoadingWinnableGame(false);
         return;
       }
     }
     
-    // If we couldn't find a winnable game after max attempts, just use the last one
-    console.log(`Could not find winnable game after ${maxAttempts} attempts, using last generated game`);
+    // If we couldn't find a winnable game, just use the last generated one
+    console.log(`Could not find winnable game after ${maxAttempts} attempts, using fallback`);
     const fallbackGame = GameStateFactory.createNewGame();
     setInitialGameState(fallbackGame);
     setGameState(fallbackGame);
     setWinningRoutes(0);
     setSolution(null);
     setIsLoadingWinnableGame(false);
-  };
+  }, []);
 
   // Initialize with a winnable game on first load
   useEffect(() => {
     findWinnableGame();
-  }, []);
+  }, [findWinnableGame]);
 
-  // Automatically calculate solution when game state changes significantly (but not for new games)
+  // Debounced solution calculation to prevent excessive recalculation
   useEffect(() => {
-    if (!gameState || isLoadingWinnableGame) return;
+    if (!gameState || isLoadingWinnableGame || isSearching) return;
     
-    const calculateSolutionAutomatically = async () => {
-      if (isSearching) {
-        console.log('Search already in progress, skipping...');
-        return;
-      }
-      
-      // Don't recalculate if we already have a solution and the game isn't significantly different
-      if (solution !== null && winningRoutes !== null) {
-        console.log('Solution and routes already exist, skipping recalculation...');
-        return;
-      }
-      
+    // Don't recalculate if we already have results for this state
+    if (solution !== null && winningRoutes !== null) {
+      return;
+    }
+    
+    const timeoutId = setTimeout(() => {
       setIsSearching(true);
       console.log('Auto-calculating solution and winning routes...');
       
-      // Use setTimeout to prevent blocking the UI
+      // Use optimized search with limits
       setTimeout(() => {
         try {
-          // First get a single solution path
-          const moves = AStarSearch.aStarSearch(gameState);
+          const moves = AStarSearch.aStarSearchOptimized(gameState);
           setSolution(moves);
           console.log('Auto-solution calculated:', moves ? `${moves.length} moves` : 'No solution');
           
-          // Then count all possible winning routes
-          const routes = AStarSearch.countWinningRoutes(gameState);
+          const routes = AStarSearch.countWinningRoutesOptimized(gameState, 500); // Limit exploration for auto-calc
           setWinningRoutes(routes);
           console.log('Winning routes calculated:', routes);
         } catch (error) {
@@ -98,35 +104,29 @@ export const useGameState = () => {
         } finally {
           setIsSearching(false);
         }
-      }, 100);
-    };
+      }, 50);
+    }, 300); // Debounce by 300ms
 
-    calculateSolutionAutomatically();
-  }, [
-    gameState?.stock.cards.length, 
-    gameState?.draw.cards.length, 
-    gameState?.tableau.map(pile => pile.cards.length).join(','), 
-    gameState ? Object.values(gameState.foundations).map(pile => pile.cards.length).join(',') : ''
-    // Removed isSearching from dependencies to prevent infinite loop
-  ]);
+    return () => clearTimeout(timeoutId);
+  }, [gameStateHash, isLoadingWinnableGame, isSearching]);
 
-  const newGame = async () => {
+  const newGame = useCallback(async () => {
     setMoveHistory([]);
     setSolution(null);
     setWinningRoutes(null);
     setIsSearching(false);
     await findWinnableGame();
-  };
+  }, [findWinnableGame]);
 
-  const restart = () => {
+  const restart = useCallback(() => {
     if (!initialGameState) return;
     
     setGameState(initialGameState);
     setMoveHistory([]);
     // Keep existing solution and routes since we're restarting the same game
-  };
+  }, [initialGameState]);
 
-  const undo = () => {
+  const undo = useCallback(() => {
     if (moveHistory.length === 0 || !initialGameState) {
       console.log('No moves to undo');
       return;
@@ -146,9 +146,9 @@ export const useGameState = () => {
     setSolution(null);
     setWinningRoutes(null);
     console.log('Undid move, remaining moves:', newHistory.length);
-  };
+  }, [moveHistory, initialGameState]);
 
-  const applyMoveWithHistory = (move: Move) => {
+  const applyMoveWithHistory = useCallback((move: Move) => {
     if (!gameState) return;
     
     const newState = SolitaireController.applyMove(gameState, move);
@@ -162,7 +162,7 @@ export const useGameState = () => {
     // Clear solution and routes when state changes via move
     setSolution(null);
     setWinningRoutes(null);
-  };
+  }, [gameState]);
 
   return {
     gameState,

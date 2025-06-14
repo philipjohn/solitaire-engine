@@ -6,6 +6,10 @@ import { CardPile } from '../types/CardPile';
 import { Locations, Ranks, Suits } from '../types/enums';
 
 export class SolitaireController {
+  // Cache for expensive calculations
+  private static moveCache = new Map<string, Move[]>();
+  private static heuristicCache = new Map<string, number>();
+  private static lastCacheClean = Date.now();
   
   static getMovableCards(state: GameState): Card[][] {
     const movableCards: Card[][] = [];
@@ -43,6 +47,12 @@ export class SolitaireController {
   }
 
   static getLegalMoves(state: GameState): Move[] {
+    // Check cache first
+    const stateHash = this.hashState(state);
+    if (this.moveCache.has(stateHash)) {
+      return this.moveCache.get(stateHash)!;
+    }
+    
     const moves: Move[] = [];
     const movableCardSequences = this.getMovableCards(state);
 
@@ -83,6 +93,10 @@ export class SolitaireController {
       moves.push(new Move(fromPos, toPos, cardsToMove));
     }
 
+    // Cache the result
+    this.moveCache.set(stateHash, moves);
+    this.cleanCacheIfNeeded();
+    
     return moves;
   }
 
@@ -162,28 +176,65 @@ export class SolitaireController {
   }
 
   static evaluateHeuristic(state: GameState): number {
+    // Check cache first
+    const stateHash = this.hashState(state);
+    if (this.heuristicCache.has(stateHash)) {
+      return this.heuristicCache.get(stateHash)!;
+    }
+    
     let score = 0;
     
-    // Cards in foundations (positive score)
+    // Cards in foundations (heavily weighted)
     Object.values(state.foundations).forEach(pile => {
-      score += pile.cards.length * 10;
+      score += pile.cards.length * 15; // Increased weight
     });
     
     // Face-up cards in tableau (positive score)
     state.tableau.forEach(pile => {
       pile.cards.forEach(card => {
-        if (card.faceUp) score += 2;
+        if (card.faceUp) score += 3;
       });
     });
     
-    // Exposed Kings (positive score for empty tableau spots)
+    // Empty tableau spots (very valuable)
     const emptyTableauSpots = state.tableau.filter(pile => pile.cards.length === 0).length;
-    score += emptyTableauSpots * 5;
+    score += emptyTableauSpots * 10;
     
-    // Cards in stock/draw (negative score - we want to minimize these)
-    score -= (state.stock.cards.length + state.draw.cards.length);
+    // Cards in proper sequence in tableau (bonus)
+    state.tableau.forEach(pile => {
+      for (let i = 0; i < pile.cards.length - 1; i++) {
+        const current = pile.cards[i];
+        const next = pile.cards[i + 1];
+        if (current.faceUp && next.faceUp && 
+            current.colour !== next.colour && 
+            current.rank === next.rank + 1) {
+          score += 2;
+        }
+      }
+    });
+    
+    // Cards in stock/draw (negative score)
+    score -= (state.stock.cards.length + state.draw.cards.length) * 0.5;
+    
+    // Cache the result
+    this.heuristicCache.set(stateHash, score);
+    this.cleanCacheIfNeeded();
     
     return score;
+  }
+
+  private static cleanCacheIfNeeded(): void {
+    const now = Date.now();
+    if (now - this.lastCacheClean > 30000) { // Clean every 30 seconds
+      // Clear caches if they get too large
+      if (this.moveCache.size > 500) {
+        this.moveCache.clear();
+      }
+      if (this.heuristicCache.size > 500) {
+        this.heuristicCache.clear();
+      }
+      this.lastCacheClean = now;
+    }
   }
 
   private static isValidTableauSequence(cards: Card[]): boolean {

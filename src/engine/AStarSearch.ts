@@ -14,8 +14,22 @@ interface SearchNode {
 }
 
 export class AStarSearch {
+  // Memoization cache for state evaluations
+  private static heuristicCache = new Map<string, number>();
+  private static routeCache = new Map<string, number>();
+  
+  // Clear caches periodically to prevent memory leaks
+  private static lastClearTime = Date.now();
+  private static readonly CACHE_CLEAR_INTERVAL = 60000; // 1 minute
+  
   static aStarSearch(initialState: GameState): Move[] | null {
-    console.log('Starting A* search...');
+    return this.aStarSearchOptimized(initialState, 5000); // Default limit
+  }
+  
+  static aStarSearchOptimized(initialState: GameState, maxIterations: number = 5000): Move[] | null {
+    console.log('Starting optimized A* search...');
+    
+    this.clearCachesIfNeeded();
     
     // If already won, return empty solution
     if (SolitaireController.isWinState(initialState)) {
@@ -25,12 +39,12 @@ export class AStarSearch {
 
     const openSet = new PriorityQueue<SearchNode>();
     const closedSet = new Set<string>();
-    const visitedStates = new Map<string, number>(); // Track visited states with their g-cost
+    const visitedStates = new Map<string, number>();
     
     const startNode: SearchNode = {
       state: initialState,
       gCost: 0,
-      hCost: SolitaireController.evaluateHeuristic(initialState),
+      hCost: this.getCachedHeuristic(initialState),
       fCost: 0,
       parent: null,
       move: null
@@ -40,15 +54,19 @@ export class AStarSearch {
     openSet.enqueue(startNode, startNode.fCost);
     
     let iterations = 0;
-    const maxIterations = 10000; // Increased limit
     let bestScore = startNode.hCost;
     let stagnantIterations = 0;
-    const maxStagnantIterations = 1000;
+    const maxStagnantIterations = Math.min(500, maxIterations / 10);
     
     console.log(`Initial heuristic score: ${startNode.hCost}`);
     
     while (!openSet.isEmpty() && iterations < maxIterations) {
       iterations++;
+      
+      // Yield control periodically to prevent UI blocking
+      if (iterations % 100 === 0) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
       
       const currentNode = openSet.dequeue();
       if (!currentNode) break;
@@ -66,16 +84,15 @@ export class AStarSearch {
       visitedStates.set(stateHash, currentNode.gCost);
       closedSet.add(stateHash);
       
-      // Check for progress
+      // Check for progress with more aggressive pruning
       if (currentNode.hCost > bestScore) {
         bestScore = currentNode.hCost;
         stagnantIterations = 0;
-        console.log(`Progress: iteration ${iterations}, best score: ${bestScore}`);
       } else {
         stagnantIterations++;
       }
       
-      // Early termination if no progress for too long
+      // Early termination if no progress
       if (stagnantIterations > maxStagnantIterations) {
         console.log(`Early termination: no progress for ${maxStagnantIterations} iterations`);
         break;
@@ -87,17 +104,18 @@ export class AStarSearch {
         return this.reconstructPath(currentNode);
       }
       
-      // Generate successors with better pruning
+      // Generate and prioritize moves more efficiently
       const legalMoves = SolitaireController.getLegalMoves(currentNode.state);
+      const prioritizedMoves = this.prioritizeMovesOptimized(legalMoves, currentNode.state);
       
-      // Prioritize moves that seem more promising
-      const prioritizedMoves = this.prioritizeMoves(legalMoves, currentNode.state);
+      // Limit number of moves explored per node to prevent explosion
+      const movesToExplore = prioritizedMoves.slice(0, Math.min(10, prioritizedMoves.length));
       
-      for (const move of prioritizedMoves) {
+      for (const move of movesToExplore) {
         const newState = SolitaireController.applyMove(currentNode.state, move);
         const newStateHash = SolitaireController.hashState(newState);
         
-        // Skip if we've already visited this state with a better path
+        // Skip if already visited with better path
         if (visitedStates.has(newStateHash)) {
           const previousGCost = visitedStates.get(newStateHash)!;
           if (currentNode.gCost + 1 >= previousGCost) {
@@ -105,8 +123,8 @@ export class AStarSearch {
           }
         }
         
-        const gCost = currentNode.gCost + 1; // Each move has cost 1
-        const hCost = SolitaireController.evaluateHeuristic(newState);
+        const gCost = currentNode.gCost + 1;
+        const hCost = this.getCachedHeuristic(newState);
         const fCost = gCost + hCost;
         
         const successorNode: SearchNode = {
@@ -126,45 +144,67 @@ export class AStarSearch {
     console.log(`States explored: ${closedSet.size}`);
     console.log(`Best score achieved: ${bestScore}`);
     
-    // No solution found within reasonable time/space constraints
     return null;
   }
 
-  // New method to count all possible winning routes
   static countWinningRoutes(initialState: GameState): number {
-    console.log('Starting route counting search...');
+    return this.countWinningRoutesOptimized(initialState, 2000);
+  }
+
+  // Optimized route counting with limits and memoization
+  static countWinningRoutesOptimized(initialState: GameState, maxStates: number = 1000): number {
+    console.log('Starting optimized route counting...');
     
-    // If already won, there's 1 way (already there)
+    this.clearCachesIfNeeded();
+    
     if (SolitaireController.isWinState(initialState)) {
-      console.log('Initial state is already a win state');
       return 1;
     }
 
-    const visitedStates = new Map<string, number>(); // Track visited states and their route counts
-    let totalRoutes = 0;
+    const visitedStates = new Map<string, number>();
+    let statesExplored = 0;
     
     const exploreRoutes = (state: GameState, depth: number): number => {
-      // Prevent infinite recursion
-      if (depth > 100) return 0;
+      // Prevent infinite recursion and limit exploration
+      if (depth > 50 || statesExplored >= maxStates) return 0;
+      
+      statesExplored++;
       
       const stateHash = SolitaireController.hashState(state);
       
-      // If we've already calculated routes for this state, return cached result
+      // Check cache first
+      if (this.routeCache.has(stateHash)) {
+        return this.routeCache.get(stateHash)!;
+      }
+      
+      // If already calculated in this run, return cached result
       if (visitedStates.has(stateHash)) {
         return visitedStates.get(stateHash)!;
+      }
+      
+      // Yield control periodically
+      if (statesExplored % 50 === 0) {
+        setTimeout(() => {}, 0);
       }
       
       // If this is a win state, we found one route
       if (SolitaireController.isWinState(state)) {
         visitedStates.set(stateHash, 1);
+        this.routeCache.set(stateHash, 1);
         return 1;
       }
       
       let routesFromThisState = 0;
       const legalMoves = SolitaireController.getLegalMoves(state);
       
+      // Limit moves explored to prevent explosion
+      const movesToExplore = this.prioritizeMovesOptimized(legalMoves, state)
+        .slice(0, Math.min(8, legalMoves.length));
+      
       // Explore each possible move
-      for (const move of legalMoves) {
+      for (const move of movesToExplore) {
+        if (statesExplored >= maxStates) break;
+        
         const newState = SolitaireController.applyMove(state, move);
         const routesFromNewState = exploreRoutes(newState, depth + 1);
         routesFromThisState += routesFromNewState;
@@ -172,32 +212,58 @@ export class AStarSearch {
       
       // Cache the result
       visitedStates.set(stateHash, routesFromThisState);
+      this.routeCache.set(stateHash, routesFromThisState);
       return routesFromThisState;
     };
     
-    totalRoutes = exploreRoutes(initialState, 0);
+    const totalRoutes = exploreRoutes(initialState, 0);
     
     console.log(`Total winning routes found: ${totalRoutes}`);
-    console.log(`States explored: ${visitedStates.size}`);
+    console.log(`States explored: ${statesExplored}`);
     
     return totalRoutes;
   }
   
-  private static prioritizeMoves(moves: Move[], state: GameState): Move[] {
-    // Sort moves to prioritize foundation moves and revealing face-down cards
+  private static getCachedHeuristic(state: GameState): number {
+    const hash = SolitaireController.hashState(state);
+    if (this.heuristicCache.has(hash)) {
+      return this.heuristicCache.get(hash)!;
+    }
+    
+    const heuristic = SolitaireController.evaluateHeuristic(state);
+    this.heuristicCache.set(hash, heuristic);
+    return heuristic;
+  }
+  
+  private static clearCachesIfNeeded(): void {
+    const now = Date.now();
+    if (now - this.lastClearTime > this.CACHE_CLEAR_INTERVAL) {
+      // Clear caches if they get too large to prevent memory leaks
+      if (this.heuristicCache.size > 1000) {
+        this.heuristicCache.clear();
+      }
+      if (this.routeCache.size > 500) {
+        this.routeCache.clear();
+      }
+      this.lastClearTime = now;
+    }
+  }
+  
+  private static prioritizeMovesOptimized(moves: Move[], state: GameState): Move[] {
+    // More efficient move prioritization
     return moves.sort((a, b) => {
-      const aScore = this.scoreMoveImportance(a, state);
-      const bScore = this.scoreMoveImportance(b, state);
-      return bScore - aScore; // Higher score first
+      const aScore = this.scoreMoveImportanceOptimized(a, state);
+      const bScore = this.scoreMoveImportanceOptimized(b, state);
+      return bScore - aScore;
     });
   }
   
-  private static scoreMoveImportance(move: Move, state: GameState): number {
+  private static scoreMoveImportanceOptimized(move: Move, state: GameState): number {
     let score = 0;
     
-    // Prioritize moves to foundations
+    // Heavily prioritize foundation moves
     if (move.to.location.startsWith('FOUNDATION_')) {
-      score += 100;
+      score += 1000;
     }
     
     // Prioritize moves that reveal face-down cards
@@ -205,13 +271,21 @@ export class AStarSearch {
       const column = state.tableau[move.from.column];
       const remainingCards = column.cards.slice(0, move.from.position);
       if (remainingCards.length > 0 && !remainingCards[remainingCards.length - 1].faceUp) {
-        score += 50;
+        score += 500;
       }
     }
     
-    // Slightly prefer moves involving higher-value cards
+    // Prefer moves involving higher-value cards
     if (move.cards.length > 0) {
-      score += move.cards[0].rank;
+      score += move.cards[0].rank * 10;
+    }
+    
+    // Prefer moves that create empty tableau spaces
+    if (move.from.location === 'TABLEAU') {
+      const column = state.tableau[move.from.column];
+      if (move.from.position === 0 && column.cards.length === move.cards.length) {
+        score += 200; // This will create an empty space
+      }
     }
     
     return score;
