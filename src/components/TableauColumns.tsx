@@ -32,7 +32,7 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
             cardIndex: idx,
             card: `${card.rank} of ${card.suit}`,
             faceUp: card.faceUp,
-            zIndex: idx + 1, // Higher index cards get higher z-index (appear on top)
+            zIndex: idx + 10, // Start from 10 to ensure proper stacking above other elements
             topOffset: calculateCardOffset(cards, idx)
           })));
         }
@@ -58,7 +58,7 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
                     className={`absolute ${card.faceUp ? 'cursor-move' : ''}`}
                     style={{ 
                       top: `${calculateCardOffset(cards, cardIndex)}px`,
-                      zIndex: cardIndex + 1 // Cards later in the array get higher z-index to appear on top
+                      zIndex: cardIndex + 10 // Cards later in the array get higher z-index, starting from 10
                     }}
                     draggable={card.faceUp}
                     onDragStart={(e) => card.faceUp && onCardDragStart(e, card, { source: 'tableau', column: index, cardIndex })}
