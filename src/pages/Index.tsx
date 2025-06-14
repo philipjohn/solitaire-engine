@@ -17,6 +17,7 @@ const Index = () => {
     solution, 
     winningRoutes, 
     isSearching, 
+    isLoadingWinnableGame,
     newGame, 
     restart, 
     undo, 
@@ -27,7 +28,9 @@ const Index = () => {
   const [isWin, setIsWin] = useState(false);
 
   useEffect(() => {
-    setIsWin(SolitaireController.isWinState(gameState));
+    if (gameState) {
+      setIsWin(SolitaireController.isWinState(gameState));
+    }
   }, [gameState]);
 
   const handleCardMove = (move: Move) => {
@@ -46,6 +49,23 @@ const Index = () => {
   const handleEmptySpaceClick = () => {
     setSelectedCards([]);
   };
+
+  // Show loading screen while searching for winnable game
+  if (isLoadingWinnableGame || !gameState) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-600 to-green-400 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-white text-2xl font-bold mb-4">
+            Loading winnable game...
+          </div>
+          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto"></div>
+          <div className="text-green-100 mt-4">
+            Finding a game with winning routes
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-600 to-green-400 p-4">
