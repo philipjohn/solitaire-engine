@@ -26,15 +26,20 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
         const maxOffset = calculateCardOffset(cards, cards.length);
         const minHeight = Math.max(112, 112 + maxOffset); // Card height + total stacking offset
         
-        // Debug logging for column 1
-        if (index === 0 && cards.length > 0) {
-          console.log(`Column ${index + 1} cards:`, cards.map((card, idx) => ({
-            cardIndex: idx,
-            card: `${card.rank} of ${card.suit}`,
-            faceUp: card.faceUp,
-            zIndex: idx + 10, // Start from 10 to ensure proper stacking above other elements
-            topOffset: calculateCardOffset(cards, idx)
-          })));
+        // Enhanced debug logging for all columns with cards
+        if (cards.length > 0) {
+          console.log(`=== Column ${index + 1} Debug ===`);
+          console.log('Total cards:', cards.length);
+          cards.forEach((card, idx) => {
+            console.log(`Card ${idx}:`, {
+              card: `${card.rank} of ${card.suit}`,
+              faceUp: card.faceUp,
+              zIndex: idx + 10,
+              topOffset: calculateCardOffset(cards, idx),
+              position: 'absolute'
+            });
+          });
+          console.log('=== End Column Debug ===');
         }
         
         return (
@@ -53,12 +58,13 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
               ) : (
                 cards.map((card, cardIndex) => (
                   <PlayingCard
-                    key={cardIndex}
+                    key={`${card.rank}-${card.suit}-${cardIndex}`}
                     card={card}
                     className={`absolute ${card.faceUp ? 'cursor-move' : ''}`}
                     style={{ 
                       top: `${calculateCardOffset(cards, cardIndex)}px`,
-                      zIndex: cardIndex + 10 // Cards later in the array get higher z-index, starting from 10
+                      zIndex: cardIndex + 10,
+                      position: 'absolute'
                     }}
                     draggable={card.faceUp}
                     onDragStart={(e) => card.faceUp && onCardDragStart(e, card, { source: 'tableau', column: index, cardIndex })}
