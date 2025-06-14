@@ -58,7 +58,7 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
                     className={`absolute ${card.faceUp ? 'cursor-move' : ''}`}
                     style={{ 
                       top: `${calculateCardOffset(cards, cardIndex)}px`,
-                      zIndex: cards.length - cardIndex // Reverse z-index so later cards appear on top
+                      zIndex: cardIndex + 1 // Later cards get higher z-index values
                     }}
                     draggable={card.faceUp}
                     onDragStart={(e) => card.faceUp && onCardDragStart(e, card, { source: 'tableau', column: index, cardIndex })}
