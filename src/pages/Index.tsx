@@ -114,31 +114,36 @@ const Index = () => {
           </div>
 
           {/* Tableau Columns */}
-          <div className="grid grid-cols-7 gap-3">
-            {gameState.tableau.map((pile, index) => (
-              <div key={index} className="min-h-32">
-                <div className="text-white text-sm font-semibold mb-2 text-center">
-                  {index + 1}
+          <div className="grid grid-cols-7 gap-2 px-2">
+            {gameState.tableau.map((pile, index) => {
+              const maxCards = Math.max(...gameState.tableau.map(p => p.cards.length));
+              const minHeight = Math.max(112, 112 + (maxCards - 1) * 20); // Card height + stacking offset
+              
+              return (
+                <div key={index} className="flex flex-col items-center">
+                  <div className="text-white text-sm font-semibold mb-2 text-center">
+                    {index + 1}
+                  </div>
+                  <div className="relative w-20" style={{ minHeight: `${minHeight}px` }}>
+                    {pile.cards.length === 0 ? (
+                      <PlayingCard placeholder placeholderText="K" />
+                    ) : (
+                      pile.cards.map((card, cardIndex) => (
+                        <PlayingCard
+                          key={cardIndex}
+                          card={card}
+                          className="absolute"
+                          style={{ 
+                            top: `${cardIndex * 20}px`,
+                            zIndex: cardIndex
+                          }}
+                        />
+                      ))
+                    )}
+                  </div>
                 </div>
-                <div className="relative">
-                  {pile.cards.length === 0 ? (
-                    <PlayingCard placeholder placeholderText="K" />
-                  ) : (
-                    pile.cards.map((card, cardIndex) => (
-                      <PlayingCard
-                        key={cardIndex}
-                        card={card}
-                        className="absolute"
-                        style={{ 
-                          top: `${cardIndex * 20}px`,
-                          zIndex: cardIndex
-                        }}
-                      />
-                    ))
-                  )}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
