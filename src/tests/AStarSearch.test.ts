@@ -3,6 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { AStarSearch } from '../engine/AStarSearch';
 import { GameStateFactory } from '../engine/GameStateFactory';
 import { Card } from '../types/Card';
+import { CardPosition } from '../types/CardPosition';
+import { Move } from '../types/Move';
 import { Locations, Ranks, Suits } from '../types/enums';
 
 describe('AStarSearch', () => {
@@ -74,11 +76,11 @@ describe('AStarSearch', () => {
 
     it('should reconstruct path with moves', () => {
       const gameState = GameStateFactory.createNewGame();
-      const mockMove = {
-        from: { location: Locations.STOCK, position: 0 },
-        to: { location: Locations.DRAW, position: 0 },
-        cards: [new Card(Ranks.ACE, Suits.HEARTS)]
-      };
+      const mockMove = new Move(
+        new CardPosition(Locations.STOCK, 0),
+        new CardPosition(Locations.DRAW, 0),
+        [new Card(Ranks.ACE, Suits.HEARTS)]
+      );
       
       const parentNode = {
         state: gameState,
