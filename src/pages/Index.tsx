@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +12,7 @@ const Index = () => {
   const [gameState, setGameState] = useState(() => GameStateFactory.createNewGame());
   const [solution, setSolution] = useState<any[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [draggedCard, setDraggedCard] = useState<any>(null);
 
   const newGame = () => {
     setGameState(GameStateFactory.createNewGame());
@@ -41,6 +43,35 @@ const Index = () => {
     }
   };
 
+  const handleCardDragStart = (e: React.DragEvent, card: any, sourceInfo: any) => {
+    console.log('Drag started:', card, sourceInfo);
+    setDraggedCard({ card, sourceInfo });
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleCardDrop = (e: React.DragEvent, targetInfo: any) => {
+    e.preventDefault();
+    console.log('Drop attempted:', draggedCard, targetInfo);
+    
+    if (!draggedCard) return;
+
+    // TODO: Implement move validation and state update logic
+    // This would involve checking if the move is legal using SolitaireController.getLegalMoves
+    // and then applying the move using SolitaireController.applyMove
+    
+    setDraggedCard(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleStockClick = () => {
+    // TODO: Implement stock to draw move
+    console.log('Stock clicked - implement draw card');
+  };
+
   const getGameStats = () => {
     const tableauCards = gameState.tableau.reduce((sum, pile) => sum + pile.cards.length, 0);
     const foundationCards = Object.values(gameState.foundations).reduce((sum, pile) => sum + pile.cards.length, 0);
@@ -69,17 +100,13 @@ const Index = () => {
             {/* Left Side: Stock and Draw */}
             <div className="flex gap-4">
               {/* Stock Pile */}
-              <div className="relative">
+              <div className="relative" onClick={handleStockClick}>
                 <PlayingCard 
                   faceDown={gameState.stock.cards.length > 0}
                   placeholder={gameState.stock.cards.length === 0}
                   placeholderText="Stock"
+                  className="cursor-pointer hover:shadow-lg transition-shadow"
                 />
-                {gameState.stock.cards.length > 0 && (
-                  <div className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                    {gameState.stock.cards.length}
-                  </div>
-                )}
               </div>
 
               {/* Draw Pile */}
@@ -88,28 +115,51 @@ const Index = () => {
                   card={gameState.draw.getTopCard() || undefined}
                   placeholder={!gameState.draw.getTopCard()}
                   placeholderText="Draw"
+                  draggable={!!gameState.draw.getTopCard()}
+                  onDragStart={(e) => gameState.draw.getTopCard() && handleCardDragStart(e, gameState.draw.getTopCard(), { source: 'draw' })}
+                  className={gameState.draw.getTopCard() ? "cursor-move" : ""}
                 />
               </div>
             </div>
 
             {/* Right Side: Foundation Piles */}
             <div className="flex gap-4">
-              <FoundationPile 
-                suit={Suits.HEARTS} 
-                topCard={gameState.foundations.FOUNDATION_HEARTS.getTopCard() || undefined} 
-              />
-              <FoundationPile 
-                suit={Suits.DIAMONDS} 
-                topCard={gameState.foundations.FOUNDATION_DIAMONDS.getTopCard() || undefined} 
-              />
-              <FoundationPile 
-                suit={Suits.CLUBS} 
-                topCard={gameState.foundations.FOUNDATION_CLUBS.getTopCard() || undefined} 
-              />
-              <FoundationPile 
-                suit={Suits.SPADES} 
-                topCard={gameState.foundations.FOUNDATION_SPADES.getTopCard() || undefined} 
-              />
+              <div 
+                onDrop={(e) => handleCardDrop(e, { target: 'foundation', suit: Suits.HEARTS })}
+                onDragOver={handleDragOver}
+              >
+                <FoundationPile 
+                  suit={Suits.HEARTS} 
+                  topCard={gameState.foundations.FOUNDATION_HEARTS.getTopCard() || undefined} 
+                />
+              </div>
+              <div 
+                onDrop={(e) => handleCardDrop(e, { target: 'foundation', suit: Suits.DIAMONDS })}
+                onDragOver={handleDragOver}
+              >
+                <FoundationPile 
+                  suit={Suits.DIAMONDS} 
+                  topCard={gameState.foundations.FOUNDATION_DIAMONDS.getTopCard() || undefined} 
+                />
+              </div>
+              <div 
+                onDrop={(e) => handleCardDrop(e, { target: 'foundation', suit: Suits.CLUBS })}
+                onDragOver={handleDragOver}
+              >
+                <FoundationPile 
+                  suit={Suits.CLUBS} 
+                  topCard={gameState.foundations.FOUNDATION_CLUBS.getTopCard() || undefined} 
+                />
+              </div>
+              <div 
+                onDrop={(e) => handleCardDrop(e, { target: 'foundation', suit: Suits.SPADES })}
+                onDragOver={handleDragOver}
+              >
+                <FoundationPile 
+                  suit={Suits.SPADES} 
+                  topCard={gameState.foundations.FOUNDATION_SPADES.getTopCard() || undefined} 
+                />
+              </div>
             </div>
           </div>
 
@@ -124,7 +174,12 @@ const Index = () => {
                   <div className="text-white text-sm font-semibold mb-2 text-center">
                     {index + 1}
                   </div>
-                  <div className="relative w-20" style={{ minHeight: `${minHeight}px` }}>
+                  <div 
+                    className="relative w-20" 
+                    style={{ minHeight: `${minHeight}px` }}
+                    onDrop={(e) => handleCardDrop(e, { target: 'tableau', column: index })}
+                    onDragOver={handleDragOver}
+                  >
                     {pile.cards.length === 0 ? (
                       <PlayingCard placeholder placeholderText="K" />
                     ) : (
@@ -132,11 +187,13 @@ const Index = () => {
                         <PlayingCard
                           key={cardIndex}
                           card={card}
-                          className="absolute"
+                          className={`absolute ${card.faceUp ? 'cursor-move' : ''}`}
                           style={{ 
                             top: `${cardIndex * 20}px`,
                             zIndex: cardIndex
                           }}
+                          draggable={card.faceUp}
+                          onDragStart={(e) => card.faceUp && handleCardDragStart(e, card, { source: 'tableau', column: index, cardIndex })}
                         />
                       ))
                     )}

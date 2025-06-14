@@ -1,3 +1,4 @@
+
 import { Card } from '../types/Card';
 import { Suits } from '../types/enums';
 import { Heart, Diamond, Club, Spade } from 'lucide-react';
@@ -10,9 +11,20 @@ interface PlayingCardProps {
   placeholderText?: string;
   className?: string;
   style?: CSSProperties;
+  draggable?: boolean;
+  onDragStart?: (e: React.DragEvent) => void;
 }
 
-const PlayingCard = ({ card, faceDown = false, placeholder = false, placeholderText, className = "", style }: PlayingCardProps) => {
+const PlayingCard = ({ 
+  card, 
+  faceDown = false, 
+  placeholder = false, 
+  placeholderText, 
+  className = "", 
+  style,
+  draggable = false,
+  onDragStart
+}: PlayingCardProps) => {
   const getSuitIcon = (suit: Suits) => {
     const iconProps = { size: 16, className: "inline" };
     switch (suit) {
@@ -51,7 +63,12 @@ const PlayingCard = ({ card, faceDown = false, placeholder = false, placeholderT
 
   if (faceDown || !card?.faceUp) {
     return (
-      <div className={`w-20 h-28 bg-blue-900 border-2 border-blue-700 rounded-lg flex items-center justify-center ${className}`} style={style}>
+      <div 
+        className={`w-20 h-28 bg-blue-900 border-2 border-blue-700 rounded-lg flex items-center justify-center ${className}`} 
+        style={style}
+        draggable={draggable}
+        onDragStart={onDragStart}
+      >
         <div className="w-16 h-24 bg-blue-800 rounded border border-blue-600 flex items-center justify-center">
           <div className="text-blue-300 text-xs font-bold">♠♥♦♣</div>
         </div>
@@ -70,7 +87,12 @@ const PlayingCard = ({ card, faceDown = false, placeholder = false, placeholderT
   const suitIcon = getSuitIcon(card.suit);
 
   return (
-    <div className={`w-20 h-28 bg-white border-2 border-gray-300 rounded-lg shadow-sm flex flex-col relative ${className}`} style={style}>
+    <div 
+      className={`w-20 h-28 bg-white border-2 border-gray-300 rounded-lg shadow-sm flex flex-col relative ${className} ${draggable ? 'hover:shadow-lg transition-shadow' : ''}`} 
+      style={style}
+      draggable={draggable}
+      onDragStart={onDragStart}
+    >
       {/* Top left corner */}
       <div className={`absolute top-1 left-1 ${suitColor} text-xs font-bold leading-none`}>
         <div>{rankSymbol}</div>
