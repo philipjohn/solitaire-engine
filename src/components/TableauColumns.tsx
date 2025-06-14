@@ -10,11 +10,21 @@ interface TableauColumnsProps {
 }
 
 const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: TableauColumnsProps) => {
+  const calculateCardOffset = (cards: any[], cardIndex: number): number => {
+    let offset = 0;
+    for (let i = 0; i < cardIndex; i++) {
+      // Face-down cards have smaller offset (8px), face-up cards have larger offset (24px)
+      offset += cards[i].faceUp ? 24 : 8;
+    }
+    return offset;
+  };
+
   return (
     <div className="grid grid-cols-7 gap-2 px-2">
       {gameState.tableau.map((pile, index) => {
-        const maxCards = Math.max(...gameState.tableau.map(p => p.cards.length));
-        const minHeight = Math.max(112, 112 + (maxCards - 1) * 20); // Card height + stacking offset
+        const cards = pile.cards;
+        const maxOffset = calculateCardOffset(cards, cards.length);
+        const minHeight = Math.max(112, 112 + maxOffset); // Card height + total stacking offset
         
         return (
           <div key={index} className="flex flex-col items-center">
@@ -27,16 +37,16 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
               onDrop={(e) => onCardDrop(e, { target: 'tableau', column: index })}
               onDragOver={onDragOver}
             >
-              {pile.cards.length === 0 ? (
+              {cards.length === 0 ? (
                 <PlayingCard placeholder placeholderText="K" />
               ) : (
-                pile.cards.map((card, cardIndex) => (
+                cards.map((card, cardIndex) => (
                   <PlayingCard
                     key={cardIndex}
                     card={card}
                     className={`absolute ${card.faceUp ? 'cursor-move' : ''}`}
                     style={{ 
-                      top: `${cardIndex * 20}px`,
+                      top: `${calculateCardOffset(cards, cardIndex)}px`,
                       zIndex: cardIndex
                     }}
                     draggable={card.faceUp}
