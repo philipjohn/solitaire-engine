@@ -1,4 +1,3 @@
-
 import { GameState } from '../types/GameState';
 import { Move } from '../types/Move';
 import { SolitaireController } from './SolitaireController';
@@ -23,10 +22,11 @@ export class AStarSearch {
   private static readonly CACHE_CLEAR_INTERVAL = 60000; // 1 minute
   
   static aStarSearch(initialState: GameState): Move[] | null {
-    return this.aStarSearchOptimized(initialState, 5000); // Default limit
+    // For backwards compatibility, we'll use the synchronous version
+    return this.aStarSearchSync(initialState, 5000);
   }
   
-  static aStarSearchOptimized(initialState: GameState, maxIterations: number = 5000): Move[] | null {
+  static async aStarSearchOptimized(initialState: GameState, maxIterations: number = 5000): Promise<Move[] | null> {
     console.log('Starting optimized A* search...');
     
     this.clearCachesIfNeeded();
@@ -147,6 +147,123 @@ export class AStarSearch {
     return null;
   }
 
+  // Synchronous version for backwards compatibility
+  static aStarSearchSync(initialState: GameState, maxIterations: number = 5000): Move[] | null {
+    console.log('Starting synchronous A* search...');
+    
+    this.clearCachesIfNeeded();
+    
+    // If already won, return empty solution
+    if (SolitaireController.isWinState(initialState)) {
+      console.log('Initial state is already a win state');
+      return [];
+    }
+
+    const openSet = new PriorityQueue<SearchNode>();
+    const closedSet = new Set<string>();
+    const visitedStates = new Map<string, number>();
+    
+    const startNode: SearchNode = {
+      state: initialState,
+      gCost: 0,
+      hCost: this.getCachedHeuristic(initialState),
+      fCost: 0,
+      parent: null,
+      move: null
+    };
+    startNode.fCost = startNode.gCost + startNode.hCost;
+    
+    openSet.enqueue(startNode, startNode.fCost);
+    
+    let iterations = 0;
+    let bestScore = startNode.hCost;
+    let stagnantIterations = 0;
+    const maxStagnantIterations = Math.min(500, maxIterations / 10);
+    
+    console.log(`Initial heuristic score: ${startNode.hCost}`);
+    
+    while (!openSet.isEmpty() && iterations < maxIterations) {
+      iterations++;
+      
+      const currentNode = openSet.dequeue();
+      if (!currentNode) break;
+      
+      const stateHash = SolitaireController.hashState(currentNode.state);
+      
+      // Skip if we've already processed this state with a better path
+      if (visitedStates.has(stateHash)) {
+        const previousGCost = visitedStates.get(stateHash)!;
+        if (currentNode.gCost >= previousGCost) {
+          continue;
+        }
+      }
+      
+      visitedStates.set(stateHash, currentNode.gCost);
+      closedSet.add(stateHash);
+      
+      // Check for progress with more aggressive pruning
+      if (currentNode.hCost > bestScore) {
+        bestScore = currentNode.hCost;
+        stagnantIterations = 0;
+      } else {
+        stagnantIterations++;
+      }
+      
+      // Early termination if no progress
+      if (stagnantIterations > maxStagnantIterations) {
+        console.log(`Early termination: no progress for ${maxStagnantIterations} iterations`);
+        break;
+      }
+      
+      // Check if we've reached the goal
+      if (SolitaireController.isWinState(currentNode.state)) {
+        console.log(`Solution found in ${iterations} iterations!`);
+        return this.reconstructPath(currentNode);
+      }
+      
+      // Generate and prioritize moves more efficiently
+      const legalMoves = SolitaireController.getLegalMoves(currentNode.state);
+      const prioritizedMoves = this.prioritizeMovesOptimized(legalMoves, currentNode.state);
+      
+      // Limit number of moves explored per node to prevent explosion
+      const movesToExplore = prioritizedMoves.slice(0, Math.min(10, prioritizedMoves.length));
+      
+      for (const move of movesToExplore) {
+        const newState = SolitaireController.applyMove(currentNode.state, move);
+        const newStateHash = SolitaireController.hashState(newState);
+        
+        // Skip if already visited with better path
+        if (visitedStates.has(newStateHash)) {
+          const previousGCost = visitedStates.get(newStateHash)!;
+          if (currentNode.gCost + 1 >= previousGCost) {
+            continue;
+          }
+        }
+        
+        const gCost = currentNode.gCost + 1;
+        const hCost = this.getCachedHeuristic(newState);
+        const fCost = gCost + hCost;
+        
+        const successorNode: SearchNode = {
+          state: newState,
+          gCost,
+          hCost,
+          fCost,
+          parent: currentNode,
+          move
+        };
+        
+        openSet.enqueue(successorNode, fCost);
+      }
+    }
+    
+    console.log(`Search completed after ${iterations} iterations. No solution found.`);
+    console.log(`States explored: ${closedSet.size}`);
+    console.log(`Best score achieved: ${bestScore}`);
+    
+    return null;
+  }
+
   static countWinningRoutes(initialState: GameState): number {
     return this.countWinningRoutesOptimized(initialState, 2000);
   }
@@ -180,11 +297,6 @@ export class AStarSearch {
       // If already calculated in this run, return cached result
       if (visitedStates.has(stateHash)) {
         return visitedStates.get(stateHash)!;
-      }
-      
-      // Yield control periodically
-      if (statesExplored % 50 === 0) {
-        setTimeout(() => {}, 0);
       }
       
       // If this is a win state, we found one route

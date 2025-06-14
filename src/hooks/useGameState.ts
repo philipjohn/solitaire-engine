@@ -48,8 +48,8 @@ export const useGameState = () => {
         setWinningRoutes(routes);
         
         // Calculate solution in background with timeout
-        setTimeout(() => {
-          const moves = AStarSearch.aStarSearchOptimized(newGameState);
+        setTimeout(async () => {
+          const moves = await AStarSearch.aStarSearchOptimized(newGameState);
           setSolution(moves);
           console.log('Solution calculated:', moves ? `${moves.length} moves` : 'No solution');
         }, 100);
@@ -88,9 +88,9 @@ export const useGameState = () => {
       console.log('Auto-calculating solution and winning routes...');
       
       // Use optimized search with limits
-      setTimeout(() => {
+      setTimeout(async () => {
         try {
-          const moves = AStarSearch.aStarSearchOptimized(gameState);
+          const moves = await AStarSearch.aStarSearchOptimized(gameState);
           setSolution(moves);
           console.log('Auto-solution calculated:', moves ? `${moves.length} moves` : 'No solution');
           
