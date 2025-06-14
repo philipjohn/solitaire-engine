@@ -4,10 +4,11 @@ import { GameState } from '../types/GameState';
 
 interface GameStatsProps {
   gameState: GameState;
+  moveCount: number;
   isWin: boolean;
 }
 
-const GameStats = ({ gameState, isWin }: GameStatsProps) => {
+const GameStats = ({ gameState, moveCount, isWin }: GameStatsProps) => {
   const getGameStats = () => {
     const tableauCards = gameState.tableau.reduce((sum, pile) => sum + pile.cards.length, 0);
     const foundationCards = Object.values(gameState.foundations).reduce((sum, pile) => sum + pile.cards.length, 0);
@@ -26,6 +27,10 @@ const GameStats = ({ gameState, isWin }: GameStatsProps) => {
       </CardHeader>
       <CardContent className="pt-0">
         <div className="space-y-2 text-sm">
+          <div className="flex justify-between">
+            <span>Moves:</span>
+            <span className="font-semibold">{moveCount}</span>
+          </div>
           <div className="flex justify-between">
             <span>Tableau:</span>
             <span className="font-semibold">{stats.tableauCards}</span>

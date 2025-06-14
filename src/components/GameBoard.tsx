@@ -3,16 +3,35 @@ import StockAndDraw from './StockAndDraw';
 import FoundationPiles from './FoundationPiles';
 import TableauColumns from './TableauColumns';
 import { GameState } from '../types/GameState';
+import { Card } from '../types/Card';
+import { Move } from '../types/Move';
 
 interface GameBoardProps {
   gameState: GameState;
-  onStockClick: () => void;
-  onCardDragStart: (e: React.DragEvent, card: any, sourceInfo: any) => void;
-  onCardDrop: (e: React.DragEvent, targetInfo: any) => void;
-  onDragOver: (e: React.DragEvent) => void;
+  onCardMove: (move: Move) => void;
+  selectedCards: Card[];
+  onCardSelect: (card: Card) => void;
+  onEmptySpaceClick: () => void;
 }
 
-const GameBoard = ({ gameState, onStockClick, onCardDragStart, onCardDrop, onDragOver }: GameBoardProps) => {
+const GameBoard = ({ gameState, onCardMove, selectedCards, onCardSelect, onEmptySpaceClick }: GameBoardProps) => {
+  // For now, we'll use placeholder handlers for the drag and drop functionality
+  const handleStockClick = () => {
+    // TODO: Implement stock click logic
+  };
+
+  const handleCardDragStart = (e: React.DragEvent, card: any, sourceInfo: any) => {
+    // TODO: Implement drag start logic
+  };
+
+  const handleCardDrop = (e: React.DragEvent, targetInfo: any) => {
+    // TODO: Implement drop logic
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
   return (
     <div className="bg-green-700 rounded-lg p-6 mb-6 shadow-2xl">
       {/* Top Row: Stock, Draw, and Foundation Piles */}
@@ -20,24 +39,24 @@ const GameBoard = ({ gameState, onStockClick, onCardDragStart, onCardDrop, onDra
         {/* Left Side: Stock and Draw */}
         <StockAndDraw 
           gameState={gameState}
-          onStockClick={onStockClick}
-          onCardDragStart={onCardDragStart}
+          onStockClick={handleStockClick}
+          onCardDragStart={handleCardDragStart}
         />
 
         {/* Right Side: Foundation Piles */}
         <FoundationPiles 
           gameState={gameState}
-          onCardDrop={onCardDrop}
-          onDragOver={onDragOver}
+          onCardDrop={handleCardDrop}
+          onDragOver={handleDragOver}
         />
       </div>
 
       {/* Tableau Columns */}
       <TableauColumns 
         gameState={gameState}
-        onCardDrop={onCardDrop}
-        onDragOver={onDragOver}
-        onCardDragStart={onCardDragStart}
+        onCardDrop={handleCardDrop}
+        onDragOver={handleDragOver}
+        onCardDragStart={handleCardDragStart}
       />
     </div>
   );

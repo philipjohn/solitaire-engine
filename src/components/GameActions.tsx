@@ -6,15 +6,17 @@ interface GameActionsProps {
   onUndo: () => void;
   onRestart: () => void;
   onNewGame: () => void;
+  canUndo: boolean;
 }
 
-const GameActions = ({ onUndo, onRestart, onNewGame }: GameActionsProps) => {
+const GameActions = ({ onUndo, onRestart, onNewGame, canUndo }: GameActionsProps) => {
   return (
     <div className="flex justify-center gap-4 mb-6">
       <Button 
         onClick={onUndo} 
         variant="outline" 
         className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+        disabled={!canUndo}
       >
         <Undo className="w-4 h-4 mr-2" />
         Undo

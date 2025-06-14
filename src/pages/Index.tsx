@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import GameBoard from '@/components/GameBoard';
 import GameHeader from '@/components/GameHeader';
@@ -64,6 +65,7 @@ const Index = () => {
           
           <div className="space-y-4">
             <GameStats 
+              gameState={gameState}
               moveCount={moveHistory.length}
               isWin={isWin}
             />
