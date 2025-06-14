@@ -15,6 +15,14 @@ interface SearchNode {
 
 export class AStarSearch {
   static aStarSearch(initialState: GameState): Move[] | null {
+    console.log('Starting A* search...');
+    
+    // If already won, return empty solution
+    if (SolitaireController.isWinState(initialState)) {
+      console.log('Initial state is already a win state');
+      return [];
+    }
+
     const openSet = new PriorityQueue<SearchNode>();
     const closedSet = new Set<string>();
     
@@ -31,7 +39,10 @@ export class AStarSearch {
     openSet.enqueue(startNode, startNode.fCost);
     
     let iterations = 0;
-    const maxIterations = 10000; // Prevent infinite loops
+    const maxIterations = 5000; // Reduced for performance
+    let bestScore = startNode.hCost;
+    
+    console.log(`Initial heuristic score: ${startNode.hCost}`);
     
     while (!openSet.isEmpty() && iterations < maxIterations) {
       iterations++;
@@ -47,8 +58,15 @@ export class AStarSearch {
       
       closedSet.add(stateHash);
       
+      // Track progress
+      if (currentNode.hCost > bestScore) {
+        bestScore = currentNode.hCost;
+        console.log(`Progress: iteration ${iterations}, best score: ${bestScore}`);
+      }
+      
       // Check if we've reached the goal
       if (SolitaireController.isWinState(currentNode.state)) {
+        console.log(`Solution found in ${iterations} iterations!`);
         return this.reconstructPath(currentNode);
       }
       
@@ -80,6 +98,10 @@ export class AStarSearch {
       }
     }
     
+    console.log(`Search completed after ${iterations} iterations. No solution found.`);
+    console.log(`States explored: ${closedSet.size}`);
+    console.log(`Best score achieved: ${bestScore}`);
+    
     // No solution found
     return null;
   }
@@ -93,6 +115,7 @@ export class AStarSearch {
       currentNode = currentNode.parent;
     }
     
+    console.log(`Solution path reconstructed with ${path.length} moves`);
     return path;
   }
 }

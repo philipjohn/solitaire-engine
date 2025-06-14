@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { GameStateFactory, SolitaireController, AStarSearch, Move, CardPosition, Locations } from '../engine';
+import { GameStateFactory, SolitaireController, AStarSearch, Move, CardPosition, Locations, Card } from '../engine';
 import GameHeader from '../components/GameHeader';
 import GameBoard from '../components/GameBoard';
 import GameActions from '../components/GameActions';
@@ -54,6 +54,7 @@ const Index = () => {
         const moves = AStarSearch.aStarSearch(gameState);
         setSolution(moves);
         setIsSearching(false);
+        console.log('Solution found:', moves ? `${moves.length} moves` : 'No solution');
       }, 100);
     } catch (error) {
       console.error('Search failed:', error);
@@ -65,6 +66,9 @@ const Index = () => {
     const newState = SolitaireController.applyMove(gameState, move);
     setGameState(newState);
     setMoveHistory(prev => [...prev, move]);
+    
+    // Clear solution when game state changes
+    setSolution(null);
   };
 
   const handleCardDragStart = (e: React.DragEvent, card: any, sourceInfo: any) => {
@@ -157,10 +161,7 @@ const Index = () => {
       
       // Move all draw cards back to stock (face down) and clear draw pile
       newState.stock.cards = [...gameState.draw.cards].reverse().map(card => {
-        const newCard = { ...card };
-        newCard.faceUp = false;
-        newCard.location = Locations.STOCK;
-        return newCard;
+        return new Card(card.rank, card.suit, Locations.STOCK, 0, false);
       });
       newState.draw.cards = [];
       
