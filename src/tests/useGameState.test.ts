@@ -33,10 +33,14 @@ vi.mock('../engine', () => ({
       };
       return newState;
     }),
-    cloneState: vi.fn((state) => ({ ...state }))
+    cloneState: vi.fn((state) => ({ ...state })),
+    evaluateHeuristic: vi.fn(() => 10), // Mock heuristic function
+    hashState: vi.fn((state) => 'mock-hash-' + Math.random()) // Mock hash function
   },
   AStarSearch: {
-    aStarSearch: vi.fn(() => null)
+    aStarSearch: vi.fn(() => null),
+    aStarSearchOptimized: vi.fn(() => Promise.resolve(null)),
+    countWinningRoutesOptimized: vi.fn(() => 0)
   }
 }));
 
