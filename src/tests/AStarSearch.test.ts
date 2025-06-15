@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { AStarSearch } from '../engine/AStarSearch';
 import { GameStateFactory } from '../engine/GameStateFactory';
+import { SolitaireController } from '../engine/SolitaireController';
 import { Card } from '../types/Card';
 import { CardPosition } from '../types/CardPosition';
 import { CardPile } from '../types/CardPile';
@@ -42,16 +43,56 @@ describe('AStarSearch', () => {
       // Clear foundations
       Object.values(gameState.foundations).forEach(pile => pile.cards = []);
       
-      // Put Ace of Hearts in foundation (properly constructed)
-      const aceOfHearts = new Card(Ranks.ACE, Suits.HEARTS, Locations.FOUNDATION_HEARTS, 0, true);
+      // Put Ace of Hearts in foundation - use basic constructor then set properties
+      const aceOfHearts = new Card(Ranks.ACE, Suits.HEARTS);
+      aceOfHearts.location = Locations.FOUNDATION_HEARTS;
+      aceOfHearts.position = 0;
+      aceOfHearts.faceUp = true;
       gameState.foundations[Locations.FOUNDATION_HEARTS].cards = [aceOfHearts];
       
-      // Put 2 of Hearts in draw pile - should be movable to foundation
-      const twoOfHearts = new Card(Ranks.TWO, Suits.HEARTS, Locations.DRAW, 0, true);
+      // Put 2 of Hearts in draw pile - use basic constructor then set properties
+      const twoOfHearts = new Card(Ranks.TWO, Suits.HEARTS);
+      twoOfHearts.location = Locations.DRAW;
+      twoOfHearts.position = 0;
+      twoOfHearts.faceUp = true;
       gameState.draw.cards = [twoOfHearts];
+      
+      // Debug: Check if we can find legal moves
+      console.log('Testing simple winnable state...');
+      const legalMoves = SolitaireController.getLegalMoves(gameState);
+      console.log('Legal moves found:', legalMoves.length);
+      
+      legalMoves.forEach((move, index) => {
+        console.log(`Move ${index}:`, {
+          from: move.from.location,
+          to: move.to.location,
+          cards: move.cards.map(c => `${c.rank} of ${c.suit}`)
+        });
+      });
+      
+      // Check if the expected move exists
+      const expectedMove = legalMoves.find(move => 
+        move.from.location === Locations.DRAW && 
+        move.to.location === Locations.FOUNDATION_HEARTS
+      );
+      
+      if (!expectedMove) {
+        console.log('Expected move not found! Available moves:');
+        legalMoves.forEach(move => {
+          console.log(`  ${move.from.location} -> ${move.to.location}`);
+        });
+      }
       
       // This should be easily solvable - just move 2 of Hearts to Hearts foundation
       const solution = AStarSearch.aStarSearch(gameState);
+      
+      // Add more debugging
+      console.log('Solution result:', solution);
+      console.log('Game state before search:');
+      console.log('  Draw pile:', gameState.draw.cards.map(c => `${c.rank} of ${c.suit}`));
+      console.log('  Hearts foundation:', gameState.foundations[Locations.FOUNDATION_HEARTS].cards.map(c => `${c.rank} of ${c.suit}`));
+      console.log('  Is win state:', SolitaireController.isWinState(gameState));
+      
       expect(solution).not.toBeNull();
       if (solution) {
         expect(solution.length).toBeGreaterThan(0);
