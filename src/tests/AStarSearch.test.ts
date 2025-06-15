@@ -34,7 +34,7 @@ describe('AStarSearch', () => {
     it('should find solution for simple winnable state', () => {
       const gameState = GameStateFactory.createNewGame();
       
-      // Create a very simple winnable state
+      // Create a near-win state: 51 cards in foundations, 1 card in draw
       // Clear everything first
       gameState.stock.cards = [];
       gameState.draw.cards = [];
@@ -43,22 +43,77 @@ describe('AStarSearch', () => {
       // Clear foundations
       Object.values(gameState.foundations).forEach(pile => pile.cards = []);
       
-      // Put Ace of Hearts in foundation - use basic constructor then set properties
-      const aceOfHearts = new Card(Ranks.ACE, Suits.HEARTS);
-      aceOfHearts.location = Locations.FOUNDATION_HEARTS;
-      aceOfHearts.position = 0;
-      aceOfHearts.faceUp = true;
-      gameState.foundations[Locations.FOUNDATION_HEARTS].cards = [aceOfHearts];
+      // Fill foundations with 51 cards (almost complete)
+      const allRanks = Object.values(Ranks).filter(r => typeof r === 'number') as number[];
+      const allSuits = Object.values(Suits);
       
-      // Put 2 of Hearts in draw pile - use basic constructor then set properties
-      const twoOfHearts = new Card(Ranks.TWO, Suits.HEARTS);
-      twoOfHearts.location = Locations.DRAW;
-      twoOfHearts.position = 0;
-      twoOfHearts.faceUp = true;
-      gameState.draw.cards = [twoOfHearts];
+      let cardCount = 0;
       
-      // Debug: Check if we can find legal moves
-      console.log('Testing simple winnable state...');
+      // Fill Hearts foundation completely (Ace through King = 13 cards)
+      const heartsCards: Card[] = [];
+      allRanks.forEach(rank => {
+        const card = new Card(rank, Suits.HEARTS);
+        card.location = Locations.FOUNDATION_HEARTS;
+        card.position = heartsCards.length;
+        card.faceUp = true;
+        heartsCards.push(card);
+        cardCount++;
+      });
+      gameState.foundations[Locations.FOUNDATION_HEARTS].cards = heartsCards;
+      
+      // Fill Diamonds foundation completely (13 cards)
+      const diamondsCards: Card[] = [];
+      allRanks.forEach(rank => {
+        const card = new Card(rank, Suits.DIAMONDS);
+        card.location = Locations.FOUNDATION_DIAMONDS;
+        card.position = diamondsCards.length;
+        card.faceUp = true;
+        diamondsCards.push(card);
+        cardCount++;
+      });
+      gameState.foundations[Locations.FOUNDATION_DIAMONDS].cards = diamondsCards;
+      
+      // Fill Clubs foundation completely (13 cards)  
+      const clubsCards: Card[] = [];
+      allRanks.forEach(rank => {
+        const card = new Card(rank, Suits.CLUBS);
+        card.location = Locations.FOUNDATION_CLUBS;
+        card.position = clubsCards.length;
+        card.faceUp = true;
+        clubsCards.push(card);
+        cardCount++;
+      });
+      gameState.foundations[Locations.FOUNDATION_CLUBS].cards = clubsCards;
+      
+      // Fill Spades foundation with all but the King (12 cards)
+      const spadesCards: Card[] = [];
+      allRanks.slice(0, -1).forEach(rank => { // All except King
+        const card = new Card(rank, Suits.SPADES);
+        card.location = Locations.FOUNDATION_SPADES;
+        card.position = spadesCards.length;
+        card.faceUp = true;
+        spadesCards.push(card);
+        cardCount++;
+      });
+      gameState.foundations[Locations.FOUNDATION_SPADES].cards = spadesCards;
+      
+      // Put King of Spades in draw pile - this should be the winning move
+      const kingOfSpades = new Card(Ranks.KING, Suits.SPADES);
+      kingOfSpades.location = Locations.DRAW;
+      kingOfSpades.position = 0;
+      kingOfSpades.faceUp = true;
+      gameState.draw.cards = [kingOfSpades];
+      cardCount++;
+      
+      console.log(`Total cards in test state: ${cardCount}`);
+      console.log('Testing near-win state...');
+      
+      // Verify we have 51 cards in foundations and 1 in draw
+      const foundationCardCount = Object.values(gameState.foundations)
+        .reduce((sum, pile) => sum + pile.cards.length, 0);
+      console.log(`Cards in foundations: ${foundationCardCount}`);
+      console.log(`Cards in draw: ${gameState.draw.cards.length}`);
+      
       const legalMoves = SolitaireController.getLegalMoves(gameState);
       console.log('Legal moves found:', legalMoves.length);
       
@@ -70,35 +125,44 @@ describe('AStarSearch', () => {
         });
       });
       
-      // Check if the expected move exists
+      // Check if the expected winning move exists
       const expectedMove = legalMoves.find(move => 
         move.from.location === Locations.DRAW && 
-        move.to.location === Locations.FOUNDATION_HEARTS
+        move.to.location === Locations.FOUNDATION_SPADES &&
+        move.cards[0].rank === Ranks.KING
       );
       
       if (!expectedMove) {
-        console.log('Expected move not found! Available moves:');
-        legalMoves.forEach(move => {
-          console.log(`  ${move.from.location} -> ${move.to.location}`);
-        });
+        console.log('Expected winning move not found!');
+      } else {
+        console.log('Found expected winning move!');
       }
       
-      // This should be easily solvable - just move 2 of Hearts to Hearts foundation
+      // Test if applying the move results in a win state
+      if (expectedMove) {
+        const testState = SolitaireController.applyMove(gameState, expectedMove);
+        const isWin = SolitaireController.isWinState(testState);
+        console.log('After applying move, is win state:', isWin);
+        
+        const finalFoundationCount = Object.values(testState.foundations)
+          .reduce((sum, pile) => sum + pile.cards.length, 0);
+        console.log('Final foundation card count:', finalFoundationCount);
+      }
+      
+      // This should be easily solvable - just move King of Spades to Spades foundation  
       const solution = AStarSearch.aStarSearch(gameState);
       
-      // Add more debugging
       console.log('Solution result:', solution);
-      console.log('Game state before search:');
-      console.log('  Draw pile:', gameState.draw.cards.map(c => `${c.rank} of ${c.suit}`));
-      console.log('  Hearts foundation:', gameState.foundations[Locations.FOUNDATION_HEARTS].cards.map(c => `${c.rank} of ${c.suit}`));
-      console.log('  Is win state:', SolitaireController.isWinState(gameState));
+      console.log('Is initial state win:', SolitaireController.isWinState(gameState));
       
       expect(solution).not.toBeNull();
       if (solution) {
-        expect(solution.length).toBeGreaterThan(0);
-        // The move should be from draw to foundation
+        expect(solution.length).toBe(1);
+        // The move should be from draw to spades foundation
         expect(solution[0].from.location).toBe(Locations.DRAW);
-        expect(solution[0].to.location).toBe(Locations.FOUNDATION_HEARTS);
+        expect(solution[0].to.location).toBe(Locations.FOUNDATION_SPADES);
+        expect(solution[0].cards[0].rank).toBe(Ranks.KING);
+        expect(solution[0].cards[0].suit).toBe(Suits.SPADES);
       }
     });
   });
