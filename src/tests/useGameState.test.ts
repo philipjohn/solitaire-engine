@@ -23,7 +23,17 @@ vi.mock('../engine', () => ({
     }))
   },
   SolitaireController: {
-    applyMove: vi.fn((state, move) => ({ ...state, modified: true }))
+    applyMove: vi.fn((state, move) => {
+      // Create a more realistic mock that actually simulates state changes
+      const newState = { 
+        ...state, 
+        modified: true,
+        // Simulate some state change based on the move
+        moveApplied: `${move.from.location}->${move.to.location}`
+      };
+      return newState;
+    }),
+    cloneState: vi.fn((state) => ({ ...state }))
   },
   AStarSearch: {
     aStarSearch: vi.fn(() => null)
@@ -65,9 +75,14 @@ describe('useGameState', () => {
   it('should apply moves with history for regular moves', () => {
     const { result } = renderHook(() => useGameState());
     
+    // Wait for initial state to be set
+    act(() => {
+      // Trigger any initial setup if needed
+    });
+    
     const move = new Move(
       new CardPosition(Locations.STOCK, 0),
-      new CardPosition(Locations.DRAW, 0),
+      new CardPosition(Locations.TABLEAU, 0, 0), // Changed to TABLEAU to ensure it's not a cycling move
       [new Card(Ranks.ACE, Suits.HEARTS)]
     );
     
@@ -101,13 +116,13 @@ describe('useGameState', () => {
     
     const move1 = new Move(
       new CardPosition(Locations.STOCK, 0),
-      new CardPosition(Locations.DRAW, 0),
+      new CardPosition(Locations.TABLEAU, 0, 0), // Changed to TABLEAU
       [new Card(Ranks.ACE, Suits.HEARTS)]
     );
     
     const move2 = new Move(
-      new CardPosition(Locations.DRAW, 0),
-      new CardPosition(Locations.TABLEAU, 0, 0),
+      new CardPosition(Locations.TABLEAU, 0, 0), // Changed from DRAW
+      new CardPosition(Locations.TABLEAU, 0, 1), // Changed target
       [new Card(Ranks.ACE, Suits.HEARTS)]
     );
     
