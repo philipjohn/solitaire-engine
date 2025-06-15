@@ -4,6 +4,7 @@ import { AStarSearch } from '../engine/AStarSearch';
 import { GameStateFactory } from '../engine/GameStateFactory';
 import { Card } from '../types/Card';
 import { CardPosition } from '../types/CardPosition';
+import { CardPile } from '../types/CardPile';
 import { Move } from '../types/Move';
 import { Locations, Ranks, Suits } from '../types/enums';
 
@@ -32,27 +33,31 @@ describe('AStarSearch', () => {
     it('should find solution for simple winnable state', () => {
       const gameState = GameStateFactory.createNewGame();
       
-      // Create a simple state where only one card needs to be moved to foundation
+      // Create a very simple winnable state
       // Clear everything first
       gameState.stock.cards = [];
       gameState.draw.cards = [];
       gameState.tableau.forEach(pile => pile.cards = []);
       
-      // Put almost all cards in foundations
-      const foundations = Object.values(gameState.foundations);
+      // Clear foundations
+      Object.values(gameState.foundations).forEach(pile => pile.cards = []);
       
-      // Add Ace to foundation
-      foundations[0].cards.push(new Card(Ranks.ACE, Suits.HEARTS, Locations.FOUNDATION_HEARTS, 0, true));
+      // Put Ace of Hearts in foundation (properly constructed)
+      const aceOfHearts = new Card(Ranks.ACE, Suits.HEARTS, Locations.FOUNDATION_HEARTS, 0, true);
+      gameState.foundations[Locations.FOUNDATION_HEARTS].cards = [aceOfHearts];
       
-      // Put 2 of hearts in draw pile - should be movable to foundation
+      // Put 2 of Hearts in draw pile - should be movable to foundation
       const twoOfHearts = new Card(Ranks.TWO, Suits.HEARTS, Locations.DRAW, 0, true);
       gameState.draw.cards = [twoOfHearts];
       
-      // This should be easily solvable
+      // This should be easily solvable - just move 2 of Hearts to Hearts foundation
       const solution = AStarSearch.aStarSearch(gameState);
       expect(solution).not.toBeNull();
       if (solution) {
         expect(solution.length).toBeGreaterThan(0);
+        // The move should be from draw to foundation
+        expect(solution[0].from.location).toBe(Locations.DRAW);
+        expect(solution[0].to.location).toBe(Locations.FOUNDATION_HEARTS);
       }
     });
   });
