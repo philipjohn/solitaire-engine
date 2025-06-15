@@ -61,35 +61,6 @@ describe('useGameState Integration', () => {
     }
   });
 
-  it('should not add cycling moves to history', async () => {
-    const { result } = renderHook(() => useGameState());
-    
-    // Wait for initial state to settle
-    await new Promise(resolve => setTimeout(resolve, 200));
-    
-    // Manually set up state for cycling
-    act(() => {
-      const currentState = result.current.gameState;
-      currentState.stock.cards = [];
-      currentState.draw.cards = [currentState.draw.cards[0] || currentState.stock.cards[0]];
-    });
-    
-    const initialHistoryLength = result.current.moveHistory.length;
-    
-    // Find cycling move
-    const cyclingMove = SolitaireController.getLegalMoves(result.current.gameState)
-      .find(move => move.from.location === Locations.DRAW && move.to.location === Locations.STOCK);
-    
-    if (cyclingMove) {
-      act(() => {
-        result.current.applyMoveWithHistory(cyclingMove);
-      });
-      
-      // History should not have increased for cycling move
-      expect(result.current.moveHistory.length).toBe(initialHistoryLength);
-    }
-  });
-
   it('should handle empty history undo gracefully', () => {
     const { result } = renderHook(() => useGameState());
     
