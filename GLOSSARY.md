@@ -2,9 +2,11 @@
 
 **Klondike**: The only solitaire variant the engine plays.
 
-**Deal**: The starting arrangement of the 52 cards, produced from a **Seed**. The same seed always produces the same deal.
+**Deal**: The starting arrangement of the 52 cards, identified by its **Deal code**.
 
-**Seed**: The value that picks a deal.
+**Deal code**: The deck order written card by card, which fully identifies a deal. It is the way to name or save a deal.
+
+**Seed**: A number that generates a deal code. It is just a convenience for getting random or reproducible deals, and a deal is never identified by its seed.
 
 **Rules**: The options a game is played under, fixed when the game starts: draw count (1 or 3), recycle limit (unlimited or a number of passes), and whether cards may move from a foundation back to the tableau.
 
