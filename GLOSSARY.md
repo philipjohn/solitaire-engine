@@ -20,11 +20,21 @@
 
 **Tableau**: The seven columns that are built down in alternating colours.
 
+**Pile**: Any of the places cards sit: the stock, the waste, the four foundations and the seven tableau columns. Each foundation is named by its suit, not by a position.
+
 **Move**: One legal change to the game: a draw, a recycle, or moving cards from one pile to another.
+
+**Progress move**: A move that brings the game closer to a win: any move to a foundation, any move from the waste to the tableau, or a tableau move that turns over a face-down card or empties a column. Moving a king that has nothing under it to another empty column is a legal move but not a progress move, and neither are foundation→tableau moves or tableau moves that reveal nothing.
+
+**Stuck**: A game in which no position reachable by draws and recycles alone, within the remaining recycle limit, offers a progress move. It is a signal, not a proof: only a solvability check decides whether a game can still be won. A stuck game can still be played and undone.
+
+**Safe auto-move**: A move to a foundation that can never make the game harder to win. The engine lists safe auto-moves but never plays them itself.
 
 **Game**: A deal, its rules, and the moves played so far. A game can be undone move by move, and saving and restoring it reproduces it exactly.
 
-**Hint**: The next move the solver suggests from the current position.
+**Hint**: The next move of a winning line the solver found from the current position. Like a solvability check, it can also come back unsolvable or unknown, and it never guesses.
+
+**Restart**: Starting a new game from the current game's deal code and rules.
 
 **Solvability check**: The solver's verdict on a position, reached within a budget: solved (with the winning line of moves), unsolvable, or unknown.
 
