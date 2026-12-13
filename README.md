@@ -11,7 +11,7 @@ The project is being modernised. [GLOSSARY.md](GLOSSARY.md) defines the domain t
 - `src/engine/` — the engine library: game state, move rules and the solver.
 - `src/types/` — the engine's types (cards, piles, moves, game state).
 - `src/utils/` — data structures used by the engine (the solver's priority queue).
-- `src/components/`, `src/pages/`, `src/hooks/`, `src/lib/` — the demo (`src/components/ui/` holds shadcn/ui components).
+- `src/components/`, `src/pages/`, `src/hooks/`, `src/index.css` — the demo, styled with plain CSS.
 - `src/tests/` — unit and integration tests.
 
 ## The demo

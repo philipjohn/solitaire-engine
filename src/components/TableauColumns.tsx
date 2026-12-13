@@ -20,16 +20,16 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
   };
 
   return (
-    <div className="grid grid-cols-7 gap-2 px-2">
+    <div className="tableau">
       {gameState.tableau.map((pile, index) => {
         const cards = pile.cards;
         const maxOffset = calculateCardOffset(cards, cards.length);
         const minHeight = Math.max(112, 112 + maxOffset); // Card height + total stacking offset
         
         return (
-          <div key={index} className="flex flex-col items-center">
+          <div key={index} className="tableau__column">
             <div 
-              className="relative w-20" 
+              className="tableau__stack" 
               style={{ minHeight: `${minHeight}px` }}
               onDrop={(e) => onCardDrop(e, { target: 'tableau', column: index })}
               onDragOver={onDragOver}
@@ -41,7 +41,7 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
                   <PlayingCard
                     key={`${card.rank}-${card.suit}-${cardIndex}`}
                     card={card}
-                    className={`absolute ${card.faceUp ? 'cursor-move' : ''}`}
+                    className={card.faceUp ? 'is-draggable' : ''}
                     style={{ 
                       top: `${calculateCardOffset(cards, cardIndex)}px`,
                       zIndex: cardIndex + 10,
