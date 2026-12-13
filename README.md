@@ -1,73 +1,31 @@
-# Welcome to your Lovable project
+# solitaire-engine
 
-## Project info
+A TypeScript engine for Klondike solitaire. Klondike is the only variant it plays.
 
-**URL**: https://lovable.dev/projects/efb284ce-3edc-47f6-9a30-04dbed2fd3e4
+The engine sets up games, checks and applies moves, and includes an A* solver that searches for a winning line from a position.
 
-## How can I edit this code?
+The project is being modernised. [GLOSSARY.md](GLOSSARY.md) defines the domain terms and describes the target design, and [docs/adr/](docs/adr/) records design decisions. Some of what they describe, such as deal codes, configurable rules, and undo and hints in the engine, is not built yet. Today undo lives in the demo's hooks, and deals are shuffled at random.
 
-There are several ways of editing your application.
+## Layout
 
-**Use Lovable**
+- `src/engine/` — the engine library: game state, move rules and the solver.
+- `src/types/` — the engine's types (cards, piles, moves, game state).
+- `src/utils/` — data structures used by the engine (the solver's priority queue).
+- `src/components/`, `src/pages/`, `src/hooks/`, `src/lib/` — the demo (`src/components/ui/` holds shadcn/ui components).
+- `src/tests/` — unit and integration tests.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/efb284ce-3edc-47f6-9a30-04dbed2fd3e4) and start prompting.
+## The demo
 
-Changes made via Lovable will be committed automatically to this repo.
+The **Demo** is a minimal React app that plays the engine. Its only purpose is to serve as the harness for end-to-end tests of the engine. It is not a product in its own right, and the end-to-end suite has not been written yet.
 
-**Use your preferred IDE**
+## Development
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+Requires Node.js and npm. npm and `package-lock.json` are the only supported package manager and lockfile.
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+npm ci            # install dependencies
+npm run dev       # start the demo
+npm run test:run  # run the tests once
+npm run build     # build the demo
+npm run lint      # lint
 ```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/efb284ce-3edc-47f6-9a30-04dbed2fd3e4) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
