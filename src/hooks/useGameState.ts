@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { GameStateFactory, SolitaireController, AStarSearch, Move } from '../engine';
-import { GameState } from '../types/GameState';
+import { GameStateFactory, SolitaireController, AStarSearch, Move } from '../engine/legacy';
+import { GameState } from '../engine/legacy/types/GameState';
 
 export const useGameState = () => {
   const [initialGameState, setInitialGameState] = useState<GameState | null>(null);

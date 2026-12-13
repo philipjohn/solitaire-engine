@@ -1,8 +1,8 @@
 
-import { GameState } from '../../types/GameState';
-import { Move } from '../../types/Move';
+import { GameState } from '../types/GameState';
+import { Move } from '../types/Move';
 import { SolitaireController } from '../SolitaireController';
-import { PriorityQueue } from '../../utils/PriorityQueue';
+import { PriorityQueue } from '../utils/PriorityQueue';
 import { SearchNode } from './SearchNode';
 import { SearchCache } from './SearchCache';
 import { MovePrioritization } from './MovePrioritization';

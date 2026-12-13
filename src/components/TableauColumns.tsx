@@ -1,6 +1,6 @@
 
 import PlayingCard from './PlayingCard';
-import { GameState } from '../types/GameState';
+import { GameState } from '../engine/legacy/types/GameState';
 
 interface TableauColumnsProps {
   gameState: GameState;

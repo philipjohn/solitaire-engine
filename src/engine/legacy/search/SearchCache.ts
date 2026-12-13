@@ -1,5 +1,5 @@
 
-import { GameState } from '../../types/GameState';
+import { GameState } from '../types/GameState';
 import { SolitaireController } from '../SolitaireController';
 
 export class SearchCache {

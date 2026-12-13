@@ -1,9 +1,9 @@
 
 import { describe, it, expect } from 'vitest';
-import { GameStateFactory } from '../../engine/GameStateFactory';
-import { SolitaireController } from '../../engine/SolitaireController';
-import { Card } from '../../types/Card';
-import { Locations, Ranks, Suits } from '../../types/enums';
+import { GameStateFactory } from '@/engine/legacy/GameStateFactory';
+import { SolitaireController } from '@/engine/legacy/SolitaireController';
+import { Card } from '@/engine/legacy/types/Card';
+import { Locations, Ranks, Suits } from '@/engine/legacy/types/enums';
 
 describe('Three Card Draw Integration', () => {
   it('should draw up to 3 cards from stock to draw pile', () => {

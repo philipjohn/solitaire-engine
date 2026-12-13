@@ -1,7 +1,7 @@
 
 import { describe, it, expect } from 'vitest';
-import { Card } from '../types/Card';
-import { Ranks, Suits, Colours, Locations } from '../types/enums';
+import { Card } from '@/engine/legacy/types/Card';
+import { Ranks, Suits, Colours, Locations } from '@/engine/legacy/types/enums';
 
 describe('Card', () => {
   describe('constructor', () => {

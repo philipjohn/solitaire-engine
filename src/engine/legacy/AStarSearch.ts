@@ -1,5 +1,5 @@
-import { GameState } from '../types/GameState';
-import { Move } from '../types/Move';
+import { GameState } from './types/GameState';
+import { Move } from './types/Move';
 import { AStarCore } from './search/AStarCore';
 import { RouteCounter } from './search/RouteCounter';
 import { PathReconstruction } from './search/PathReconstruction';

@@ -4,8 +4,8 @@ import GameBoard from '@/components/GameBoard';
 import GameHeader from '@/components/GameHeader';
 import GameActions from '@/components/GameActions';
 import { useGameState } from '@/hooks/useGameState';
-import { Card } from '@/types/Card';
-import { Move } from '@/types/Move';
+import { Card } from '@/engine/legacy/types/Card';
+import { Move } from '@/engine/legacy/types/Move';
 
 const Index = () => {
   const { 

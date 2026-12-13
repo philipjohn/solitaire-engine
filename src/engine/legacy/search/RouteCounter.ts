@@ -1,5 +1,5 @@
 
-import { GameState } from '../../types/GameState';
+import { GameState } from '../types/GameState';
 import { SolitaireController } from '../SolitaireController';
 import { SearchCache } from './SearchCache';
 import { MovePrioritization } from './MovePrioritization';

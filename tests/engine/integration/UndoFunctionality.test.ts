@@ -1,11 +1,11 @@
 
 import { describe, it, expect } from 'vitest';
-import { GameStateFactory } from '../../engine/GameStateFactory';
-import { SolitaireController } from '../../engine/SolitaireController';
-import { Card } from '../../types/Card';
-import { Move } from '../../types/Move';
-import { CardPosition } from '../../types/CardPosition';
-import { Locations, Ranks, Suits } from '../../types/enums';
+import { GameStateFactory } from '@/engine/legacy/GameStateFactory';
+import { SolitaireController } from '@/engine/legacy/SolitaireController';
+import { Card } from '@/engine/legacy/types/Card';
+import { Move } from '@/engine/legacy/types/Move';
+import { CardPosition } from '@/engine/legacy/types/CardPosition';
+import { Locations, Ranks, Suits } from '@/engine/legacy/types/enums';
 
 describe('Undo Functionality Integration', () => {
   it('should only undo the last move and keep other cards in their positions', () => {

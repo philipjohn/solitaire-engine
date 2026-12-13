@@ -1,9 +1,9 @@
 
-import { SolitaireController, Card } from '../engine';
-import { Locations } from '../types/enums';
-import { GameState } from '../types/GameState';
-import { Move } from '../types/Move';
-import { CardPosition } from '../types/CardPosition';
+import { SolitaireController, Card } from '../engine/legacy';
+import { Locations } from '../engine/legacy/types/enums';
+import { GameState } from '../engine/legacy/types/GameState';
+import { Move } from '../engine/legacy/types/Move';
+import { CardPosition } from '../engine/legacy/types/CardPosition';
 
 export const useStockPile = (gameState: GameState, applyMoveWithHistory: (move: Move) => void) => {
   const handleStockClick = () => {

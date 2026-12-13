@@ -2,9 +2,9 @@
 import StockAndDraw from './StockAndDraw';
 import FoundationPiles from './FoundationPiles';
 import TableauColumns from './TableauColumns';
-import { GameState } from '../types/GameState';
-import { Card } from '../types/Card';
-import { Move } from '../types/Move';
+import { GameState } from '../engine/legacy/types/GameState';
+import { Card } from '../engine/legacy/types/Card';
+import { Move } from '../engine/legacy/types/Move';
 
 interface GameBoardProps {
   gameState: GameState;

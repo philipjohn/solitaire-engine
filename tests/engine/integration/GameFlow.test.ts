@@ -1,9 +1,9 @@
 
 import { describe, it, expect } from 'vitest';
-import { GameStateFactory } from '../../engine/GameStateFactory';
-import { SolitaireController } from '../../engine/SolitaireController';
-import { Card } from '../../types/Card';
-import { Locations, Ranks, Suits } from '../../types/enums';
+import { GameStateFactory } from '@/engine/legacy/GameStateFactory';
+import { SolitaireController } from '@/engine/legacy/SolitaireController';
+import { Card } from '@/engine/legacy/types/Card';
+import { Locations, Ranks, Suits } from '@/engine/legacy/types/enums';
 
 describe('Game Flow Integration', () => {
   it('should handle complete game flow from start to moves', () => {
