@@ -1,22 +1,16 @@
 
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import GameBoard from '@/components/GameBoard';
 import GameHeader from '@/components/GameHeader';
-import GameStats from '@/components/GameStats';
 import GameActions from '@/components/GameActions';
-import AIAssistant from '@/components/AIAssistant';
 import { useGameState } from '@/hooks/useGameState';
 import { Card } from '@/types/Card';
 import { Move } from '@/types/Move';
-import { SolitaireController } from '@/engine';
 
 const Index = () => {
   const { 
     gameState, 
     moveHistory, 
-    solution, 
-    winningRoutes, 
-    isSearching, 
     isLoadingWinnableGame,
     newGame, 
     restart, 
@@ -25,13 +19,6 @@ const Index = () => {
   } = useGameState();
 
   const [selectedCards, setSelectedCards] = useState<Card[]>([]);
-  const [isWin, setIsWin] = useState(false);
-
-  useEffect(() => {
-    if (gameState) {
-      setIsWin(SolitaireController.isWinState(gameState));
-    }
-  }, [gameState]);
 
   const handleCardMove = (move: Move) => {
     applyMoveWithHistory(move);
@@ -84,20 +71,6 @@ const Index = () => {
           </div>
           
           <div className="space-y-4">
-            <GameStats 
-              gameState={gameState}
-              moveCount={moveHistory.length}
-              isWin={isWin}
-            />
-            
-            <AIAssistant 
-              gameState={gameState}
-              isSearching={isSearching}
-              isWin={isWin}
-              solution={solution}
-              winningRoutes={winningRoutes}
-            />
-            
             <GameActions 
               onUndo={undo}
               canUndo={moveHistory.length > 0}
