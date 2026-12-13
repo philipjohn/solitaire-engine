@@ -42,7 +42,7 @@ const PlayingCard = ({
   };
 
   const getSuitColor = (suit: Suits) => {
-    return suit === Suits.HEARTS || suit === Suits.DIAMONDS ? 'card--red' : 'card--black';
+    return suit === Suits.HEARTS || suit === Suits.DIAMONDS ? 'suit--red' : 'suit--black';
   };
 
   const getRankSymbol = (rank: number) => {

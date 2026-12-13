@@ -27,7 +27,7 @@ const FoundationPile = ({ suit, topCard }: FoundationPileProps) => {
   };
 
   const getSuitColor = (suit: Suits) => {
-    return suit === Suits.HEARTS || suit === Suits.DIAMONDS ? 'card--red' : 'card--black';
+    return suit === Suits.HEARTS || suit === Suits.DIAMONDS ? 'suit--red' : 'suit--black';
   };
 
   if (topCard) {
