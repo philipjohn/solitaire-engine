@@ -2,18 +2,21 @@
 
 A TypeScript engine for Klondike solitaire. Klondike is the only variant it plays.
 
-The engine deals games from a deal code, checks and applies moves, supports undo, and includes a solver that can check whether a position is solvable and give hints. See [GLOSSARY.md](GLOSSARY.md) for the terms used throughout the code, and [docs/adr/](docs/adr/) for design decisions.
+The engine sets up games, checks and applies moves, and includes an A* solver that searches for a winning line from a position.
+
+The project is being modernised. [GLOSSARY.md](GLOSSARY.md) defines the domain terms and describes the target design, and [docs/adr/](docs/adr/) records design decisions. Some of what they describe, such as deal codes, configurable rules, and undo and hints in the engine, is not built yet. Today undo lives in the demo's hooks, and deals are shuffled at random.
 
 ## Layout
 
 - `src/engine/` — the engine library: game state, move rules and the solver.
 - `src/types/` — the engine's types (cards, piles, moves, game state).
-- `src/components/`, `src/pages/`, `src/hooks/` — the demo app.
+- `src/utils/` — data structures used by the engine (the solver's priority queue).
+- `src/components/`, `src/pages/`, `src/hooks/`, `src/lib/` — the demo (`src/components/ui/` holds shadcn/ui components).
 - `src/tests/` — unit and integration tests.
 
-## The demo app
+## The demo
 
-The repository includes a minimal React app that plays the engine. It exists to exercise the engine end to end and is used as the harness for end-to-end tests; it is not a product in its own right.
+The **Demo** is a minimal React app that plays the engine. Its only purpose is to serve as the harness for end-to-end tests of the engine. It is not a product in its own right, and the end-to-end suite has not been written yet.
 
 ## Development
 
@@ -21,8 +24,8 @@ Requires Node.js and npm. npm and `package-lock.json` are the only supported pac
 
 ```sh
 npm ci            # install dependencies
-npm run dev       # start the demo app
+npm run dev       # start the demo
 npm run test:run  # run the tests once
-npm run build     # build the demo app
+npm run build     # build the demo
 npm run lint      # lint
 ```
