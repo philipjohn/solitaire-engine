@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest';
-import { PriorityQueue } from '../utils/PriorityQueue';
+import { PriorityQueue } from '@/engine/legacy/utils/PriorityQueue';
 
 describe('PriorityQueue', () => {
   describe('enqueue and dequeue', () => {

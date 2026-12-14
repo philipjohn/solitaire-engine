@@ -1,6 +1,6 @@
 
-import { Card } from '../types/Card';
-import { Suits } from '../types/enums';
+import { Card } from '../engine/legacy/types/Card';
+import { Suits } from '../engine/legacy/types/enums';
 import { Heart, Diamond, Club, Spade } from 'lucide-react';
 import PlayingCard from './PlayingCard';
 

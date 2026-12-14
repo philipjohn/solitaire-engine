@@ -1,8 +1,8 @@
 
 import { describe, it, expect } from 'vitest';
-import { CardPile } from '../types/CardPile';
-import { Card } from '../types/Card';
-import { Locations, Ranks, Suits } from '../types/enums';
+import { CardPile } from '@/engine/legacy/types/CardPile';
+import { Card } from '@/engine/legacy/types/Card';
+import { Locations, Ranks, Suits } from '@/engine/legacy/types/enums';
 
 describe('CardPile', () => {
   describe('constructor', () => {

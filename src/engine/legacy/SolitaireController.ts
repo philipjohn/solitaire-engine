@@ -1,9 +1,9 @@
-import { GameState } from '../types/GameState';
-import { Move } from '../types/Move';
-import { Card } from '../types/Card';
-import { CardPosition } from '../types/CardPosition';
-import { CardPile } from '../types/CardPile';
-import { Locations, Ranks, Suits } from '../types/enums';
+import { GameState } from './types/GameState';
+import { Move } from './types/Move';
+import { Card } from './types/Card';
+import { CardPosition } from './types/CardPosition';
+import { CardPile } from './types/CardPile';
+import { Locations, Ranks, Suits } from './types/enums';
 
 export class SolitaireController {
   // Cache for expensive calculations

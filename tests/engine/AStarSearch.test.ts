@@ -1,13 +1,13 @@
 
 import { describe, it, expect } from 'vitest';
-import { AStarSearch } from '../engine/AStarSearch';
-import { GameStateFactory } from '../engine/GameStateFactory';
-import { SolitaireController } from '../engine/SolitaireController';
-import { Card } from '../types/Card';
-import { CardPosition } from '../types/CardPosition';
-import { CardPile } from '../types/CardPile';
-import { Move } from '../types/Move';
-import { Locations, Ranks, Suits } from '../types/enums';
+import { AStarSearch } from '@/engine/legacy/AStarSearch';
+import { GameStateFactory } from '@/engine/legacy/GameStateFactory';
+import { SolitaireController } from '@/engine/legacy/SolitaireController';
+import { Card } from '@/engine/legacy/types/Card';
+import { CardPosition } from '@/engine/legacy/types/CardPosition';
+import { CardPile } from '@/engine/legacy/types/CardPile';
+import { Move } from '@/engine/legacy/types/Move';
+import { Locations, Ranks, Suits } from '@/engine/legacy/types/enums';
 
 describe('AStarSearch', () => {
   describe('aStarSearch', () => {

@@ -1,8 +1,8 @@
 
-import { GameState } from '../types/GameState';
-import { Card } from '../types/Card';
-import { CardPile } from '../types/CardPile';
-import { Locations, Ranks, Suits } from '../types/enums';
+import { GameState } from './types/GameState';
+import { Card } from './types/Card';
+import { CardPile } from './types/CardPile';
+import { Locations, Ranks, Suits } from './types/enums';
 
 export class GameStateFactory {
   static createNewGame(): GameState {

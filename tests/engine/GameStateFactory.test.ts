@@ -1,7 +1,7 @@
 
 import { describe, it, expect } from 'vitest';
-import { GameStateFactory } from '../engine/GameStateFactory';
-import { Locations } from '../types/enums';
+import { GameStateFactory } from '@/engine/legacy/GameStateFactory';
+import { Locations } from '@/engine/legacy/types/enums';
 
 describe('GameStateFactory', () => {
   describe('createNewGame', () => {

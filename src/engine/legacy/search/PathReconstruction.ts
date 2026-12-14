@@ -1,5 +1,5 @@
 
-import { Move } from '../../types/Move';
+import { Move } from '../types/Move';
 import { SearchNode } from './SearchNode';
 
 export class PathReconstruction {

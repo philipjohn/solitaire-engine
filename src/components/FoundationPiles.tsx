@@ -1,7 +1,7 @@
 
 import FoundationPile from './FoundationPile';
-import { Suits } from '../types/enums';
-import { GameState } from '../types/GameState';
+import { Suits } from '../engine/legacy/types/enums';
+import { GameState } from '../engine/legacy/types/GameState';
 
 interface FoundationPilesProps {
   gameState: GameState;

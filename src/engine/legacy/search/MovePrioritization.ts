@@ -1,6 +1,6 @@
 
-import { Move } from '../../types/Move';
-import { GameState } from '../../types/GameState';
+import { Move } from '../types/Move';
+import { GameState } from '../types/GameState';
 
 export class MovePrioritization {
   static prioritizeMovesOptimized(moves: Move[], state: GameState): Move[] {
