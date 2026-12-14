@@ -15,5 +15,12 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['tests/engine/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      // Vitest 4 removed `coverage.all`: `include` now decides which
+      // files are reported, untested ones included. No thresholds yet;
+      // the gate is turned on in #32.
+      include: ['src/engine/**/*.ts'],
+    },
   },
 })
