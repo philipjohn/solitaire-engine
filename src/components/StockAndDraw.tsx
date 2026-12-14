@@ -12,22 +12,21 @@ const StockAndDraw = ({ gameState, onStockClick, onCardDragStart }: StockAndDraw
   const drawCards = gameState.draw.cards;
   
   return (
-    <div className="flex gap-4">
+    <div className="pile-row">
       {/* Stock Pile */}
-      <div className="relative" onClick={onStockClick}>
+      <div className="stock" onClick={onStockClick}>
         <PlayingCard 
           faceDown={gameState.stock.cards.length > 0}
           placeholder={gameState.stock.cards.length === 0}
-          className="cursor-pointer hover:shadow-lg transition-shadow"
+          className="is-clickable is-liftable"
         />
       </div>
 
       {/* Draw Pile */}
-      <div className="relative w-20 h-28">
+      <div className="draw-pile">
         {drawCards.length === 0 ? (
           <PlayingCard 
             placeholder={true}
-            className=""
           />
         ) : (
           drawCards.slice(-3).map((card, index) => (
@@ -36,7 +35,7 @@ const StockAndDraw = ({ gameState, onStockClick, onCardDragStart }: StockAndDraw
               card={card}
               draggable={index === drawCards.slice(-3).length - 1} // Only top card is draggable
               onDragStart={(e) => index === drawCards.slice(-3).length - 1 && onCardDragStart(e, card, { source: 'draw' })}
-              className={`absolute ${index === drawCards.slice(-3).length - 1 ? "cursor-move" : ""}`}
+              className={index === drawCards.slice(-3).length - 1 ? "is-draggable" : ""}
               style={{
                 position: 'absolute',
                 left: `${index * 16}px`, // 0px, 16px, 32px offsets

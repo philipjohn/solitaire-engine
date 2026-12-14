@@ -11,7 +11,7 @@ interface FoundationPilesProps {
 
 const FoundationPiles = ({ gameState, onCardDrop, onDragOver }: FoundationPilesProps) => {
   return (
-    <div className="flex gap-4">
+    <div className="pile-row">
       <div 
         onDrop={(e) => onCardDrop(e, { target: 'foundation', suit: Suits.HEARTS })}
         onDragOver={onDragOver}

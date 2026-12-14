@@ -40,13 +40,13 @@ const Index = () => {
   // Show loading screen while searching for winnable game
   if (isLoadingWinnableGame || !gameState) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-600 to-green-400 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-white text-2xl font-bold mb-4">
+      <div className="loading">
+        <div>
+          <div className="loading__title">
             Loading winnable game...
           </div>
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto"></div>
-          <div className="text-green-100 mt-4">
+          <div className="loading__spinner"></div>
+          <div className="loading__hint">
             Finding a game with winning routes
           </div>
         </div>
@@ -55,12 +55,12 @@ const Index = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-600 to-green-400 p-4">
-      <div className="max-w-6xl mx-auto">
+    <div className="page">
+      <div className="page__inner">
         <GameHeader onNewGame={newGame} onRestart={restart} />
         
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mt-6">
-          <div className="lg:col-span-3">
+        <div className="page__layout">
+          <div className="page__main">
             <GameBoard 
               gameState={gameState}
               onCardMove={handleCardMove}
@@ -70,7 +70,7 @@ const Index = () => {
             />
           </div>
           
-          <div className="space-y-4">
+          <div>
             <GameActions 
               onUndo={undo}
               canUndo={moveHistory.length > 0}

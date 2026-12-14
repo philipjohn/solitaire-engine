@@ -9,7 +9,7 @@ The project is being modernised. [GLOSSARY.md](GLOSSARY.md) defines the domain t
 ## Layout
 
 - `src/engine/` — the engine library. The current engine (game state, move rules, the solver, its types and the solver's priority queue) lives in `src/engine/legacy/` while the new engine is built beside it.
-- `src/components/`, `src/pages/`, `src/hooks/`, `src/lib/` — the demo (`src/components/ui/` holds shadcn/ui components).
+- `src/components/`, `src/pages/`, `src/hooks/`, `src/index.css` — the demo, styled with plain CSS.
 - `tests/engine/` — engine unit and integration tests (Vitest, `node` environment).
 - `tests/e2e/` — reserved for the Playwright end-to-end tests (the folder doesn't exist until they are written).
 
