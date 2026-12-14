@@ -33,9 +33,9 @@ const GameBoard = ({ gameState, onCardMove, selectedCards, onCardSelect, onEmpty
   };
 
   return (
-    <div className="bg-green-700 rounded-lg p-6 mb-6 shadow-2xl">
+    <div className="game-board">
       {/* Top Row: Stock, Draw, and Foundation Piles */}
-      <div className="flex justify-between items-start mb-8">
+      <div className="game-board__top">
         {/* Left Side: Stock and Draw */}
         <StockAndDraw 
           gameState={gameState}

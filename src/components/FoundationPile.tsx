@@ -11,7 +11,7 @@ interface FoundationPileProps {
 
 const FoundationPile = ({ suit, topCard }: FoundationPileProps) => {
   const getSuitIcon = (suit: Suits) => {
-    const iconProps = { size: 20, className: "inline" };
+    const iconProps = { size: 20, className: "suit-icon" };
     switch (suit) {
       case Suits.HEARTS:
         return <Heart {...iconProps} fill="currentColor" />;
@@ -27,7 +27,7 @@ const FoundationPile = ({ suit, topCard }: FoundationPileProps) => {
   };
 
   const getSuitColor = (suit: Suits) => {
-    return suit === Suits.HEARTS || suit === Suits.DIAMONDS ? 'text-red-600' : 'text-black';
+    return suit === Suits.HEARTS || suit === Suits.DIAMONDS ? 'suit--red' : 'suit--black';
   };
 
   if (topCard) {
@@ -38,8 +38,8 @@ const FoundationPile = ({ suit, topCard }: FoundationPileProps) => {
   const suitIcon = getSuitIcon(suit);
 
   return (
-    <div className="w-20 h-28 bg-green-800 border-2 border-green-600 rounded-lg border-dashed flex flex-col items-center justify-center">
-      <div className={`${suitColor}`}>
+    <div className="card card--placeholder">
+      <div className={suitColor}>
         {suitIcon}
       </div>
     </div>
