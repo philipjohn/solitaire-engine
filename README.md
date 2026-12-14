@@ -19,7 +19,7 @@ The **Demo** is a minimal React app that plays the engine. Its only purpose is t
 
 ## Development
 
-Requires Node.js >=22.22.2 (CI uses the version in `.nvmrc`) and npm. npm and `package-lock.json` are the only supported package manager and lockfile.
+Requires Node.js 22.22.2+, 24 or 26+ (Vitest 5 skips odd-numbered releases; CI uses the version in `.nvmrc`) and npm. npm and `package-lock.json` are the only supported package manager and lockfile.
 
 ```sh
 npm ci            # install dependencies
