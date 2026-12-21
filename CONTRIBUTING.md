@@ -2,7 +2,7 @@
 
 ## Checks
 
-`npm run check` runs the checks every change must pass:
+`npm run check` runs the checks that the pre-push hook and CI enforce today. Linting and unit tests are not part of it yet.
 
 - `prettier --check .` — formatting, with Prettier's default config. Run `npm run format` to fix it.
 - `tsc -b` — type-checks every tsconfig (app, node and tests). Also available on its own as `npm run typecheck`.
