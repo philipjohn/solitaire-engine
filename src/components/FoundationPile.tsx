@@ -1,8 +1,7 @@
-
-import { Card } from '../engine/legacy/types/Card';
-import { Suits } from '../engine/legacy/types/enums';
-import { Heart, Diamond, Club, Spade } from 'lucide-react';
-import PlayingCard from './PlayingCard';
+import { Card } from "../engine/legacy/types/Card";
+import { Suits } from "../engine/legacy/types/enums";
+import { Heart, Diamond, Club, Spade } from "lucide-react";
+import PlayingCard from "./PlayingCard";
 
 interface FoundationPileProps {
   suit: Suits;
@@ -27,7 +26,9 @@ const FoundationPile = ({ suit, topCard }: FoundationPileProps) => {
   };
 
   const getSuitColor = (suit: Suits) => {
-    return suit === Suits.HEARTS || suit === Suits.DIAMONDS ? 'suit--red' : 'suit--black';
+    return suit === Suits.HEARTS || suit === Suits.DIAMONDS
+      ? "suit--red"
+      : "suit--black";
   };
 
   if (topCard) {
@@ -39,9 +40,7 @@ const FoundationPile = ({ suit, topCard }: FoundationPileProps) => {
 
   return (
     <div className="card card--placeholder">
-      <div className={suitColor}>
-        {suitIcon}
-      </div>
+      <div className={suitColor}>{suitIcon}</div>
     </div>
   );
 };

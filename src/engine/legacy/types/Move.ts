@@ -1,6 +1,5 @@
-
-import { CardPosition } from './CardPosition';
-import { Card } from './Card';
+import { CardPosition } from "./CardPosition";
+import { Card } from "./Card";
 
 export class Move {
   from: CardPosition;

@@ -1,5 +1,4 @@
-
-import { Locations } from './enums';
+import { Locations } from "./enums";
 
 export class CardPosition {
   location: Locations;

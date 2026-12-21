@@ -1,8 +1,7 @@
-
-import { Card } from '../engine/legacy/types/Card';
-import { Suits } from '../engine/legacy/types/enums';
-import { Heart, Diamond, Club, Spade } from 'lucide-react';
-import { CSSProperties } from 'react';
+import { Card } from "../engine/legacy/types/Card";
+import { Suits } from "../engine/legacy/types/enums";
+import { Heart, Diamond, Club, Spade } from "lucide-react";
+import { CSSProperties } from "react";
 
 interface PlayingCardProps {
   card?: Card;
@@ -23,7 +22,7 @@ const PlayingCard = ({
   className = "",
   style,
   draggable = false,
-  onDragStart
+  onDragStart,
 }: PlayingCardProps) => {
   const getSuitIcon = (suit: Suits) => {
     const iconProps = { size: 16, className: "suit-icon" };
@@ -42,15 +41,28 @@ const PlayingCard = ({
   };
 
   const getSuitColor = (suit: Suits) => {
-    return suit === Suits.HEARTS || suit === Suits.DIAMONDS ? 'suit--red' : 'suit--black';
+    return suit === Suits.HEARTS || suit === Suits.DIAMONDS
+      ? "suit--red"
+      : "suit--black";
   };
 
   const getRankSymbol = (rank: number) => {
     const rankMap: { [key: number]: string } = {
-      1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7',
-      8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K'
+      1: "A",
+      2: "2",
+      3: "3",
+      4: "4",
+      5: "5",
+      6: "6",
+      7: "7",
+      8: "8",
+      9: "9",
+      10: "10",
+      11: "J",
+      12: "Q",
+      13: "K",
     };
-    return rankMap[rank] || '';
+    return rankMap[rank] || "";
   };
 
   if (placeholder) {
@@ -75,9 +87,7 @@ const PlayingCard = ({
   }
 
   if (!card) {
-    return (
-      <div className={`card card--blank ${className}`} style={style} />
-    );
+    return <div className={`card card--blank ${className}`} style={style} />;
   }
 
   const suitColor = getSuitColor(card.suit);
@@ -86,7 +96,7 @@ const PlayingCard = ({
 
   return (
     <div
-      className={`card card--face ${suitColor} ${className} ${draggable ? 'is-liftable' : ''}`}
+      className={`card card--face ${suitColor} ${className} ${draggable ? "is-liftable" : ""}`}
       style={style}
       draggable={draggable}
       onDragStart={onDragStart}
@@ -100,7 +110,9 @@ const PlayingCard = ({
       {/* Center suit symbol for face cards and aces */}
       <div className="card__center">
         {(card.rank === 1 || card.rank >= 11) && (
-          <div className="card__center-suit card__center-suit--large">{suitIcon}</div>
+          <div className="card__center-suit card__center-suit--large">
+            {suitIcon}
+          </div>
         )}
         {card.rank >= 2 && card.rank <= 10 && (
           <div className="card__center-suit">{suitIcon}</div>

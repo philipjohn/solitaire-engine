@@ -1,4 +1,3 @@
-
 export interface PriorityQueueItem<T> {
   item: T;
   priority: number;

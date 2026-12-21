@@ -1,32 +1,31 @@
-
-import { GameState } from '../types/GameState';
-import { SolitaireController } from '../SolitaireController';
+import { GameState } from "../types/GameState";
+import { SolitaireController } from "../SolitaireController";
 
 export class SearchCache {
   private static heuristicCache = new Map<string, number>();
   private static routeCache = new Map<string, number>();
   private static lastClearTime = Date.now();
   private static readonly CACHE_CLEAR_INTERVAL = 60000; // 1 minute
-  
+
   static getCachedHeuristic(state: GameState): number {
     const hash = SolitaireController.hashState(state);
     if (this.heuristicCache.has(hash)) {
       return this.heuristicCache.get(hash)!;
     }
-    
+
     const heuristic = SolitaireController.evaluateHeuristic(state);
     this.heuristicCache.set(hash, heuristic);
     return heuristic;
   }
-  
+
   static getCachedRoutes(stateHash: string): number | undefined {
     return this.routeCache.get(stateHash);
   }
-  
+
   static setCachedRoutes(stateHash: string, routes: number): void {
     this.routeCache.set(stateHash, routes);
   }
-  
+
   static clearCachesIfNeeded(): void {
     const now = Date.now();
     if (now - this.lastClearTime > this.CACHE_CLEAR_INTERVAL) {

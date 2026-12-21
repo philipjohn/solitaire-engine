@@ -1,21 +1,20 @@
-
-import { useState } from 'react';
-import GameBoard from '@/components/GameBoard';
-import GameHeader from '@/components/GameHeader';
-import GameActions from '@/components/GameActions';
-import { useGameState } from '@/hooks/useGameState';
-import { Card } from '@/engine/legacy/types/Card';
-import { Move } from '@/engine/legacy/types/Move';
+import { useState } from "react";
+import GameBoard from "@/components/GameBoard";
+import GameHeader from "@/components/GameHeader";
+import GameActions from "@/components/GameActions";
+import { useGameState } from "@/hooks/useGameState";
+import { Card } from "@/engine/legacy/types/Card";
+import { Move } from "@/engine/legacy/types/Move";
 
 const Index = () => {
-  const { 
-    gameState, 
-    moveHistory, 
+  const {
+    gameState,
+    moveHistory,
     isLoadingWinnableGame,
-    newGame, 
-    restart, 
-    undo, 
-    applyMoveWithHistory 
+    newGame,
+    restart,
+    undo,
+    applyMoveWithHistory,
   } = useGameState();
 
   const [selectedCards, setSelectedCards] = useState<Card[]>([]);
@@ -42,9 +41,7 @@ const Index = () => {
     return (
       <div className="loading">
         <div>
-          <div className="loading__title">
-            Loading winnable game...
-          </div>
+          <div className="loading__title">Loading winnable game...</div>
           <div className="loading__spinner"></div>
           <div className="loading__hint">
             Finding a game with winning routes
@@ -58,10 +55,10 @@ const Index = () => {
     <div className="page">
       <div className="page__inner">
         <GameHeader onNewGame={newGame} onRestart={restart} />
-        
+
         <div className="page__layout">
           <div className="page__main">
-            <GameBoard 
+            <GameBoard
               gameState={gameState}
               onCardMove={handleCardMove}
               selectedCards={selectedCards}
@@ -69,9 +66,9 @@ const Index = () => {
               onEmptySpaceClick={handleEmptySpaceClick}
             />
           </div>
-          
+
           <div>
-            <GameActions 
+            <GameActions
               onUndo={undo}
               canUndo={moveHistory.length > 0}
               onNewGame={newGame}

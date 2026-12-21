@@ -1,6 +1,5 @@
-
-import { GameState } from '../types/GameState';
-import { Move } from '../types/Move';
+import { GameState } from "../types/GameState";
+import { Move } from "../types/Move";
 
 export interface SearchNode {
   state: GameState;
