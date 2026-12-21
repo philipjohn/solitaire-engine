@@ -27,4 +27,7 @@ npm run dev       # start the demo
 npm run test:run  # run the tests once
 npm run build     # build the demo
 npm run lint      # lint
+npm run check     # format check and type-check (run by the pre-push hook)
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks, the pre-push hook and the test-integrity rule.
