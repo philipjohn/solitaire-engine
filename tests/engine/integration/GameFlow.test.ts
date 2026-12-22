@@ -33,7 +33,7 @@ describe("Game Flow Integration", () => {
         gameState.stock.cards.length - 1,
       );
       expect(newState.draw.cards.length).toBe(1);
-      expect(newState.draw.cards[0].faceUp).toBe(true);
+      expect(newState.draw.cards[0]!.faceUp).toBe(true);
 
       // Verify we can get new moves from the updated state
       const newMoves = SolitaireController.getLegalMoves(newState);
@@ -54,7 +54,7 @@ describe("Game Flow Integration", () => {
     const aceMove = moves.find(
       (move) =>
         move.to.location === Locations.FOUNDATION_HEARTS &&
-        move.cards[0].rank === Ranks.ACE,
+        move.cards[0]!.rank === Ranks.ACE,
     );
 
     expect(aceMove).toBeDefined();
@@ -65,7 +65,7 @@ describe("Game Flow Integration", () => {
         newState.foundations[Locations.FOUNDATION_HEARTS].cards.length,
       ).toBe(1);
       expect(
-        newState.foundations[Locations.FOUNDATION_HEARTS].cards[0].rank,
+        newState.foundations[Locations.FOUNDATION_HEARTS].cards[0]!.rank,
       ).toBe(Ranks.ACE);
     }
   });
@@ -74,7 +74,7 @@ describe("Game Flow Integration", () => {
     const gameState = GameStateFactory.createNewGame();
 
     // Set up a scenario: King on empty tableau spot
-    gameState.tableau[0].cards = []; // Empty first column
+    gameState.tableau[0]!.cards = []; // Empty first column
     gameState.draw.cards = [
       new Card(Ranks.KING, Suits.HEARTS, Locations.DRAW, 0, true),
     ];
@@ -84,15 +84,15 @@ describe("Game Flow Integration", () => {
       (move) =>
         move.to.location === Locations.TABLEAU &&
         move.to.column === 0 &&
-        move.cards[0].rank === Ranks.KING,
+        move.cards[0]!.rank === Ranks.KING,
     );
 
     expect(kingMove).toBeDefined();
 
     if (kingMove) {
       const newState = SolitaireController.applyMove(gameState, kingMove);
-      expect(newState.tableau[0].cards.length).toBe(1);
-      expect(newState.tableau[0].cards[0].rank).toBe(Ranks.KING);
+      expect(newState.tableau[0]!.cards.length).toBe(1);
+      expect(newState.tableau[0]!.cards[0]!.rank).toBe(Ranks.KING);
     }
   });
 });

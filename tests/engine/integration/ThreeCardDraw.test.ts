@@ -52,7 +52,7 @@ describe("Three Card Draw Integration", () => {
     ];
 
     // Create cycling move
-    const moves = SolitaireController.getLegalMoves(gameState);
+    SolitaireController.getLegalMoves(gameState);
 
     // Since stock is empty, we should be able to create a cycling move manually
     // (this would be triggered by useStockPile hook in actual game)

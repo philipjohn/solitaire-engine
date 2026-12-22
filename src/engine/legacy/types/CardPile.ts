@@ -1,5 +1,5 @@
 import { Card } from "./Card";
-import { Locations, Ranks, Colours } from "./enums";
+import { Locations, Ranks } from "./enums";
 
 export class CardPile {
   location: Locations;
@@ -11,7 +11,7 @@ export class CardPile {
   }
 
   getTopCard(): Card | null {
-    return this.cards.length > 0 ? this.cards[this.cards.length - 1] : null;
+    return this.cards[this.cards.length - 1] ?? null;
   }
 
   canAccept(card: Card): boolean {
@@ -26,14 +26,14 @@ export class CardPile {
         if (!topCard) {
           return card.rank === Ranks.ACE;
         }
-        return card.suit === topCard.suit && card.rank === topCard.rank + 1;
+        return card.suit === topCard.suit && card.rank - topCard.rank === 1;
 
       case Locations.TABLEAU:
         // Tableau piles: alternating colors, descending order
         if (!topCard) {
           return card.rank === Ranks.KING;
         }
-        return card.colour !== topCard.colour && card.rank === topCard.rank - 1;
+        return card.colour !== topCard.colour && topCard.rank - card.rank === 1;
 
       case Locations.DRAW:
         // Draw pile doesn't accept cards from gameplay

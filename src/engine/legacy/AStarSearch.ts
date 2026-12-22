@@ -6,7 +6,9 @@ import { PathReconstruction } from "./search/PathReconstruction";
 
 // Re-export SearchNode for backwards compatibility
 export type { SearchNode } from "./search/SearchNode";
+import type { SearchNode } from "./search/SearchNode";
 
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- legacy static-only API, kept unchanged until #32 deletes legacy/
 export class AStarSearch {
   // Main search methods
   static aStarSearch(initialState: GameState): Move[] | null {
@@ -14,9 +16,9 @@ export class AStarSearch {
     return AStarCore.aStarSearchSync(initialState, 5000);
   }
 
-  static async aStarSearchOptimized(
+  static aStarSearchOptimized(
     initialState: GameState,
-    maxIterations: number = 5000,
+    maxIterations = 5000,
   ): Promise<Move[] | null> {
     return AStarCore.aStarSearchOptimized(initialState, maxIterations);
   }
@@ -28,11 +30,12 @@ export class AStarSearch {
 
   static countWinningRoutesOptimized(
     initialState: GameState,
-    maxStates: number = 1000,
+    maxStates = 1000,
   ): number {
     return RouteCounter.countWinningRoutesOptimized(initialState, maxStates);
   }
 
   // Path reconstruction method (kept for backwards compatibility)
-  static reconstructPath = PathReconstruction.reconstructPath;
+  static reconstructPath = (goalNode: SearchNode): Move[] =>
+    PathReconstruction.reconstructPath(goalNode);
 }

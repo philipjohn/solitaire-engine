@@ -13,27 +13,18 @@ interface GameBoardProps {
   onEmptySpaceClick: () => void;
 }
 
-const GameBoard = ({
-  gameState,
-  onCardMove,
-  selectedCards,
-  onCardSelect,
-  onEmptySpaceClick,
-}: GameBoardProps) => {
+// The move and selection props are not wired up yet.
+const GameBoard = ({ gameState }: GameBoardProps) => {
   // For now, we'll use placeholder handlers for the drag and drop functionality
   const handleStockClick = () => {
     // TODO: Implement stock click logic
   };
 
-  const handleCardDragStart = (
-    e: React.DragEvent,
-    card: any,
-    sourceInfo: any,
-  ) => {
+  const handleCardDragStart = () => {
     // TODO: Implement drag start logic
   };
 
-  const handleCardDrop = (e: React.DragEvent, targetInfo: any) => {
+  const handleCardDrop = () => {
     // TODO: Implement drop logic
   };
 

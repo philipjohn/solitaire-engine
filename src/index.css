@@ -333,11 +333,6 @@ svg {
   font-weight: 700;
 }
 
-.card--blank {
-  border-color: var(--gray-300);
-  background-color: var(--gray-200);
-}
-
 .card--face {
   position: relative;
   display: flex;

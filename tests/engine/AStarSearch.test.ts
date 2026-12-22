@@ -4,7 +4,6 @@ import { GameStateFactory } from "@/engine/legacy/GameStateFactory";
 import { SolitaireController } from "@/engine/legacy/SolitaireController";
 import { Card } from "@/engine/legacy/types/Card";
 import { CardPosition } from "@/engine/legacy/types/CardPosition";
-import { CardPile } from "@/engine/legacy/types/CardPile";
 import { Move } from "@/engine/legacy/types/Move";
 import { Locations, Ranks, Suits } from "@/engine/legacy/types/enums";
 
@@ -44,9 +43,8 @@ describe("AStarSearch", () => {
 
       // Fill foundations with 51 cards (almost complete)
       const allRanks = Object.values(Ranks).filter(
-        (r) => typeof r === "number",
-      ) as number[];
-      const allSuits = Object.values(Suits);
+        (r): r is Ranks => typeof r === "number",
+      );
 
       let cardCount = 0;
 
@@ -108,7 +106,7 @@ describe("AStarSearch", () => {
       gameState.draw.cards = [kingOfSpades];
       cardCount++;
 
-      console.log(`Total cards in test state: ${cardCount}`);
+      console.log(`Total cards in test state: ${String(cardCount)}`);
       console.log("Testing near-win state...");
 
       // Verify we have 51 cards in foundations and 1 in draw
@@ -116,17 +114,17 @@ describe("AStarSearch", () => {
         (sum, pile) => sum + pile.cards.length,
         0,
       );
-      console.log(`Cards in foundations: ${foundationCardCount}`);
-      console.log(`Cards in draw: ${gameState.draw.cards.length}`);
+      console.log(`Cards in foundations: ${String(foundationCardCount)}`);
+      console.log(`Cards in draw: ${String(gameState.draw.cards.length)}`);
 
       const legalMoves = SolitaireController.getLegalMoves(gameState);
       console.log("Legal moves found:", legalMoves.length);
 
       legalMoves.forEach((move, index) => {
-        console.log(`Move ${index}:`, {
+        console.log(`Move ${String(index)}:`, {
           from: move.from.location,
           to: move.to.location,
-          cards: move.cards.map((c) => `${c.rank} of ${c.suit}`),
+          cards: move.cards.map((c) => `${String(c.rank)} of ${c.suit}`),
         });
       });
 
@@ -135,7 +133,7 @@ describe("AStarSearch", () => {
         (move) =>
           move.from.location === Locations.DRAW &&
           move.to.location === Locations.FOUNDATION_SPADES &&
-          move.cards[0].rank === Ranks.KING,
+          move.cards[0]!.rank === Ranks.KING,
       );
 
       if (!expectedMove) {
@@ -172,10 +170,10 @@ describe("AStarSearch", () => {
       if (solution) {
         expect(solution.length).toBe(1);
         // The move should be from draw to spades foundation
-        expect(solution[0].from.location).toBe(Locations.DRAW);
-        expect(solution[0].to.location).toBe(Locations.FOUNDATION_SPADES);
-        expect(solution[0].cards[0].rank).toBe(Ranks.KING);
-        expect(solution[0].cards[0].suit).toBe(Suits.SPADES);
+        expect(solution[0]!.from.location).toBe(Locations.DRAW);
+        expect(solution[0]!.to.location).toBe(Locations.FOUNDATION_SPADES);
+        expect(solution[0]!.cards[0]!.rank).toBe(Ranks.KING);
+        expect(solution[0]!.cards[0]!.suit).toBe(Suits.SPADES);
       }
     });
   });

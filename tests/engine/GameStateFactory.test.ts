@@ -12,10 +12,10 @@ describe("GameStateFactory", () => {
 
       // Check that each tableau column has correct number of cards
       for (let i = 0; i < 7; i++) {
-        expect(gameState.tableau[i].cards).toHaveLength(i + 1);
+        expect(gameState.tableau[i]!.cards).toHaveLength(i + 1);
         // Only top card should be face up
-        for (let j = 0; j < gameState.tableau[i].cards.length; j++) {
-          const card = gameState.tableau[i].cards[j];
+        for (let j = 0; j < gameState.tableau[i]!.cards.length; j++) {
+          const card = gameState.tableau[i]!.cards[j]!;
           expect(card.faceUp).toBe(j === i);
           expect(card.location).toBe(Locations.TABLEAU);
         }
@@ -61,7 +61,9 @@ describe("GameStateFactory", () => {
       expect(allCards).toHaveLength(52);
 
       // Check uniqueness by creating card identifiers
-      const cardStrings = allCards.map((card) => `${card.rank}-${card.suit}`);
+      const cardStrings = allCards.map(
+        (card) => `${String(card.rank)}-${card.suit}`,
+      );
       const uniqueCards = new Set(cardStrings);
       expect(uniqueCards.size).toBe(52);
     });

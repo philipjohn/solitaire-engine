@@ -1,6 +1,8 @@
 import { Move } from "../types/Move";
 import { GameState } from "../types/GameState";
+import { Locations } from "../types/enums";
 
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- legacy static-only API, kept unchanged until #32 deletes legacy/
 export class MovePrioritization {
   static prioritizeMovesOptimized(moves: Move[], state: GameState): Move[] {
     // More efficient move prioritization
@@ -23,28 +25,33 @@ export class MovePrioritization {
     }
 
     // Prioritize moves that reveal face-down cards
-    if (move.from.location === "TABLEAU") {
-      const column = state.tableau[move.from.column];
-      const remainingCards = column.cards.slice(0, move.from.position);
-      if (
-        remainingCards.length > 0 &&
-        !remainingCards[remainingCards.length - 1].faceUp
-      ) {
+    const fromColumn =
+      move.from.location === Locations.TABLEAU
+        ? state.tableau[move.from.column]
+        : undefined;
+    if (move.from.location === Locations.TABLEAU && fromColumn === undefined) {
+      throw new RangeError(`No tableau column ${String(move.from.column)}`);
+    }
+
+    if (fromColumn) {
+      const remainingCards = fromColumn.cards.slice(0, move.from.position);
+      const exposedCard = remainingCards[remainingCards.length - 1];
+      if (exposedCard && !exposedCard.faceUp) {
         score += 500;
       }
     }
 
     // Prefer moves involving higher-value cards
-    if (move.cards.length > 0) {
-      score += move.cards[0].rank * 10;
+    const [firstCard] = move.cards;
+    if (firstCard) {
+      score += firstCard.rank * 10;
     }
 
     // Prefer moves that create empty tableau spaces
-    if (move.from.location === "TABLEAU") {
-      const column = state.tableau[move.from.column];
+    if (fromColumn) {
       if (
         move.from.position === 0 &&
-        column.cards.length === move.cards.length
+        fromColumn.cards.length === move.cards.length
       ) {
         score += 200; // This will create an empty space
       }

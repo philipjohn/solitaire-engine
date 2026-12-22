@@ -1,8 +1,15 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useCallback,
+  useMemo,
+} from "react";
 import {
   GameStateFactory,
   SolitaireController,
   AStarSearch,
+  Locations,
   Move,
 } from "../engine/legacy";
 import { GameState } from "../engine/legacy/types/GameState";
@@ -13,7 +20,7 @@ export const useGameState = () => {
   );
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [moveHistory, setMoveHistory] = useState<Move[]>([]);
-  const [solution, setSolution] = useState<any[] | null>(null);
+  const [solution, setSolution] = useState<Move[] | null>(null);
   const [winningRoutes, setWinningRoutes] = useState<number | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingWinnableGame, setIsLoadingWinnableGame] = useState(true);
@@ -24,7 +31,7 @@ export const useGameState = () => {
   }, [gameState]);
 
   // Function to find a winnable game with optimizations
-  const findWinnableGame = useCallback(async () => {
+  const findWinnableGame = useCallback(() => {
     setIsLoadingWinnableGame(true);
     console.log("Searching for a winnable game...");
 
@@ -33,7 +40,7 @@ export const useGameState = () => {
 
     while (attempts < maxAttempts) {
       attempts++;
-      console.log(`Attempt ${attempts} to find winnable game...`);
+      console.log(`Attempt ${String(attempts)} to find winnable game...`);
 
       const newGameState = GameStateFactory.createNewGame();
 
@@ -41,7 +48,7 @@ export const useGameState = () => {
       const heuristic = SolitaireController.evaluateHeuristic(newGameState);
       if (heuristic < -30) {
         // Skip games that look very unpromising
-        console.log(`Skipping game with poor heuristic: ${heuristic}`);
+        console.log(`Skipping game with poor heuristic: ${String(heuristic)}`);
         continue;
       }
 
@@ -50,11 +57,13 @@ export const useGameState = () => {
         newGameState,
         1000,
       ); // Limit exploration
-      console.log(`Game attempt ${attempts} has ${routes} winning routes`);
+      console.log(
+        `Game attempt ${String(attempts)} has ${String(routes)} winning routes`,
+      );
 
       if (routes > 0) {
         console.log(
-          `Found winnable game on attempt ${attempts} with ${routes} routes!`,
+          `Found winnable game on attempt ${String(attempts)} with ${String(routes)} routes!`,
         );
         setInitialGameState(newGameState);
         setGameState(newGameState);
@@ -66,7 +75,7 @@ export const useGameState = () => {
           setSolution(moves);
           console.log(
             "Solution calculated:",
-            moves ? `${moves.length} moves` : "No solution",
+            moves ? `${String(moves.length)} moves` : "No solution",
           );
         }, 100);
 
@@ -77,7 +86,7 @@ export const useGameState = () => {
 
     // If we couldn't find a winnable game, just use the last generated one
     console.log(
-      `Could not find winnable game after ${maxAttempts} attempts, using fallback`,
+      `Could not find winnable game after ${String(maxAttempts)} attempts, using fallback`,
     );
     const fallbackGame = GameStateFactory.createNewGame();
     setInitialGameState(fallbackGame);
@@ -88,12 +97,18 @@ export const useGameState = () => {
   }, []);
 
   // Initialize with a winnable game on first load
+  // Deferred so the setState calls run after the effect, not inside it.
   useEffect(() => {
-    findWinnableGame();
+    const timeoutId = setTimeout(findWinnableGame, 0);
+    return () => {
+      clearTimeout(timeoutId);
+    };
   }, [findWinnableGame]);
 
-  // Debounced solution calculation to prevent excessive recalculation
-  useEffect(() => {
+  // Debounced solution calculation to prevent excessive recalculation.
+  // An effect event, so it reads the latest state without re-running the
+  // effect when the solution or routes change.
+  const scheduleAutoCalculation = useEffectEvent(() => {
     if (!gameState || isLoadingWinnableGame || isSearching) return;
 
     // Don't recalculate if we already have results for this state
@@ -112,7 +127,7 @@ export const useGameState = () => {
           setSolution(moves);
           console.log(
             "Auto-solution calculated:",
-            moves ? `${moves.length} moves` : "No solution",
+            moves ? `${String(moves.length)} moves` : "No solution",
           );
 
           const routes = AStarSearch.countWinningRoutesOptimized(
@@ -131,15 +146,22 @@ export const useGameState = () => {
       }, 50);
     }, 300); // Debounce by 300ms
 
-    return () => clearTimeout(timeoutId);
-  }, [gameStateHash, isLoadingWinnableGame, isSearching]);
+    return () => {
+      clearTimeout(timeoutId);
+    };
+  });
 
-  const newGame = useCallback(async () => {
+  useEffect(
+    () => scheduleAutoCalculation(),
+    [gameStateHash, isLoadingWinnableGame, isSearching],
+  );
+
+  const newGame = useCallback(() => {
     setMoveHistory([]);
     setSolution(null);
     setWinningRoutes(null);
     setIsSearching(false);
-    await findWinnableGame();
+    findWinnableGame();
   }, [findWinnableGame]);
 
   const restart = useCallback(() => {
@@ -180,7 +202,10 @@ export const useGameState = () => {
       setGameState(newState);
 
       // Only add regular gameplay moves to history, not cycling moves
-      if (!(move.from.location === "DRAW" && move.to.location === "STOCK")) {
+      if (!(
+        move.from.location === Locations.DRAW &&
+        move.to.location === Locations.STOCK
+      )) {
         setMoveHistory((prev) => [...prev, move]);
       }
 

@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { SolitaireController } from "@/engine/legacy/SolitaireController";
 import { GameStateFactory } from "@/engine/legacy/GameStateFactory";
 import { Card } from "@/engine/legacy/types/Card";
-import { CardPile } from "@/engine/legacy/types/CardPile";
 import { CardPosition } from "@/engine/legacy/types/CardPosition";
 import { Move } from "@/engine/legacy/types/Move";
 import { Locations, Ranks, Suits } from "@/engine/legacy/types/enums";
@@ -41,7 +40,7 @@ describe("SolitaireController", () => {
         1,
         true,
       );
-      gameState.tableau[0].cards = [redKing, blackQueen];
+      gameState.tableau[0]!.cards = [redKing, blackQueen];
 
       const movableCards = SolitaireController.getMovableCards(gameState);
 
@@ -106,7 +105,7 @@ describe("SolitaireController", () => {
         gameState.stock.cards.length - 1,
       );
       expect(newState.draw.cards).toHaveLength(1);
-      expect(newState.draw.cards[0].faceUp).toBe(true);
+      expect(newState.draw.cards[0]!.faceUp).toBe(true);
     });
 
     it("should flip exposed cards in tableau", () => {
@@ -126,7 +125,7 @@ describe("SolitaireController", () => {
         1,
         true,
       );
-      gameState.tableau[0].cards = [faceDownCard, faceUpCard];
+      gameState.tableau[0]!.cards = [faceDownCard, faceUpCard];
 
       // Move the face-up card away
       const move = new Move(
@@ -138,7 +137,7 @@ describe("SolitaireController", () => {
       const newState = SolitaireController.applyMove(gameState, move);
 
       // The previously face-down card should now be face-up
-      expect(newState.tableau[0].cards[0].faceUp).toBe(true);
+      expect(newState.tableau[0]!.cards[0]!.faceUp).toBe(true);
     });
   });
 
@@ -187,7 +186,7 @@ describe("SolitaireController", () => {
       // Add all cards to foundations (distribute evenly)
       const foundations = Object.values(gameState.foundations);
       allCards.forEach((card, index) => {
-        foundations[index % 4].cards.push(card);
+        foundations[index % 4]!.cards.push(card);
       });
 
       expect(SolitaireController.isWinState(gameState)).toBe(true);

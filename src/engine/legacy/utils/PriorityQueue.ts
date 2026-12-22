@@ -10,8 +10,8 @@ export class PriorityQueue<T> {
     const queueItem = { item, priority };
     let added = false;
 
-    for (let i = 0; i < this.items.length; i++) {
-      if (queueItem.priority < this.items[i].priority) {
+    for (const [i, existing] of this.items.entries()) {
+      if (queueItem.priority < existing.priority) {
         this.items.splice(i, 0, queueItem);
         added = true;
         break;
