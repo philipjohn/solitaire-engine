@@ -40,6 +40,16 @@ describe("layOutDeal", () => {
     expect(JSON.parse(JSON.stringify(piles))).toEqual(piles);
   });
 
+  it("gives every empty pile its own arrays, shared with no other pile or deal", () => {
+    const first = layOutDeal(parseOk(ORDERED));
+    const second = layOutDeal(parseOk(ORDERED));
+    const empties = [first, second].flatMap((piles) =>
+      (["waste", "FC", "FD", "FH", "FS"] as const).map((id) => piles[id]),
+    );
+    expect(new Set(empties).size).toBe(10);
+    expect(new Set(empties.map((pile) => pile.cards)).size).toBe(10);
+  });
+
   it("refuses a deck that is not 52 cards", () => {
     expect(() => layOutDeal(fullDeck().slice(1))).toThrow(RangeError);
   });

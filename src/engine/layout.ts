@@ -4,7 +4,6 @@ import type { Pile, Piles } from "./piles";
 const TABLEAU_COLUMNS = 7;
 /** 7 + 6 + … + 1 */
 const TABLEAU_CARDS = 28;
-const EMPTY: Pile = { cards: [], faceDown: 0 };
 
 /**
  * Lays a deck (in deal-code order) out on the table:
@@ -47,7 +46,7 @@ export function layOutDeal(deck: readonly Card[]): Piles {
   }
   return {
     stock: { cards: stockCards, faceDown: stockCards.length },
-    waste: EMPTY,
+    waste: empty(),
     T0: column(0),
     T1: column(1),
     T2: column(2),
@@ -55,9 +54,14 @@ export function layOutDeal(deck: readonly Card[]): Piles {
     T4: column(4),
     T5: column(5),
     T6: column(6),
-    FC: EMPTY,
-    FD: EMPTY,
-    FH: EMPTY,
-    FS: EMPTY,
+    FC: empty(),
+    FD: empty(),
+    FH: empty(),
+    FS: empty(),
   };
+}
+
+/** A fresh empty pile, so no two piles or deals share one. */
+function empty(): Pile {
+  return { cards: [], faceDown: 0 };
 }
