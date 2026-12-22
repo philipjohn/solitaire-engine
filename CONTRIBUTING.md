@@ -12,7 +12,7 @@
 
 - Every rule is an error. Nothing is baselined.
 - The demo (`src/` outside `src/engine/`) also gets the react-hooks `recommended` rules and `react-refresh/only-export-components`.
-- The engine (`src/engine/`) imports only its own modules: no packages, no React, no demo code. Browser-only globals such as `window` and `document` are banned there.
+- The engine (`src/engine/`) imports only its own modules: no packages, no React, no demo code. Browser globals such as `window`, `document`, `fetch` and `localStorage` are banned there; only `console`, `setTimeout` and `clearTimeout` are allowed. So are dynamic `import()`s, since the import rule can't check them.
 - Tests may use non-null assertions (`!`). Nothing else may.
 - A rule may be switched off only for one line, with `// eslint-disable-next-line <rule> -- <reason>`. File-wide and block disables are errors, a disable without a reason is an error, and so is a disable that no longer suppresses anything.
 

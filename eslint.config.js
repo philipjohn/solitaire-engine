@@ -7,21 +7,61 @@ import tseslint from "typescript-eslint";
 import eslintConfigPrettier from "eslint-config-prettier/flat";
 import { defineConfig, globalIgnores } from "eslint/config";
 
-const engineFiles = ["src/engine/**/*.ts"];
+const engineFiles = ["src/engine/**/*.{ts,tsx}"];
 const demoFiles = ["src/**/*.{ts,tsx}"];
-const demoEntries = [
-  "components",
-  "hooks",
-  "pages",
-  "App",
-  "main",
-  "index\\.css",
-];
 const engineImportMessage =
   "The engine imports only its own modules: no packages, no React, no demo code.";
-const browserOnlyGlobals = Object.keys(globals.browser).filter(
-  (name) =>
-    !(name in globals["shared-node-browser"]) && !(name in globals.es2021),
+
+// Every browser global the language itself doesn't define, bar the timers and
+// console the legacy solver uses. `globalThis` and `self` would reach the rest.
+const engineAllowedGlobals = new Set(["console", "setTimeout", "clearTimeout"]);
+const engineBannedGlobals = [
+  ...Object.keys(globals.browser).filter(
+    (name) => !(name in globals.es2021) && !engineAllowedGlobals.has(name),
+  ),
+  "globalThis",
+];
+
+// `no-restricted-imports` doesn't resolve paths, so a relative import's reach
+// depends on how deep the importing file sits. One block per depth: a file
+// `depth` folders below `src/engine/` may climb at most `depth` levels.
+const engineMaxDepth = 6;
+/** @type {import("eslint").Linter.Config[]} */
+const engineImportBlocks = Array.from(
+  { length: engineMaxDepth + 1 },
+  (_, depth) => ({
+    files: [`src/engine/${"*/".repeat(depth)}*.{ts,tsx}`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              // Bare specifiers (every package, React included), absolute
+              // paths and `@/` paths outside the engine.
+              regex: "^(?!\\.{1,2}/|@/engine/)",
+              message: engineImportMessage,
+            },
+            {
+              // Paths that aren't normalised, such as `.././../b` or
+              // `../a/../../b`, would hide how far they really climb.
+              regex: "./\\.(?:/|$)",
+              message: engineImportMessage,
+            },
+            {
+              regex: "(?:^|/)(?!\\.\\.(?:/|$))[^/]+/\\.\\.(?:/|$)",
+              message: engineImportMessage,
+            },
+            {
+              // Climbing out of `src/engine/`.
+              regex: `^(?:\\./)?(?:\\.\\./){${String(depth + 1)}}`,
+              message: engineImportMessage,
+            },
+          ],
+        },
+      ],
+    },
+  }),
 );
 
 export default defineConfig(
@@ -53,7 +93,7 @@ export default defineConfig(
       "@eslint-community/eslint-comments/require-description": "error",
       "@eslint-community/eslint-comments/no-use": [
         "error",
-        { allow: ["eslint-disable-next-line", "eslint-disable-line"] },
+        { allow: ["eslint-disable-next-line"] },
       ],
     },
   },
@@ -81,31 +121,21 @@ export default defineConfig(
       ],
     },
   },
+  // The engine has zero runtime dependencies and knows nothing of the demo.
+  ...engineImportBlocks,
   {
-    // The engine has zero runtime dependencies and knows nothing of the demo.
     files: engineFiles,
     rules: {
-      "no-restricted-imports": [
+      // TypeScript's DOM lib declares browser globals, so `no-undef` cannot
+      // catch them.
+      "no-restricted-globals": ["error", ...engineBannedGlobals],
+      "no-restricted-syntax": [
         "error",
         {
-          patterns: [
-            {
-              // Bare specifiers (every package, React included) and `@/`
-              // paths outside the engine.
-              regex: "^(?!\\.{1,2}/|@/engine/)",
-              message: engineImportMessage,
-            },
-            {
-              // Relative paths that climb into the demo.
-              regex: `^(\\.\\./)+(${demoEntries.join("|")})(/|\\.|$)`,
-              message: engineImportMessage,
-            },
-          ],
+          selector: "ImportExpression",
+          message: `${engineImportMessage} Dynamic imports aren't checked, so none are allowed.`,
         },
       ],
-      // TypeScript's DOM lib declares browser globals, so `no-undef` cannot
-      // catch them. Ban the ones Node does not share.
-      "no-restricted-globals": ["error", ...browserOnlyGlobals],
     },
   },
   {

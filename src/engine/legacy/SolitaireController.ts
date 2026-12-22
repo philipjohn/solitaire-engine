@@ -1,12 +1,12 @@
 import {
   FOUNDATION_LOCATIONS,
   GameState,
+  getTableauPile,
   isFoundationLocation,
 } from "./types/GameState";
 import { Move } from "./types/Move";
 import { Card } from "./types/Card";
 import { CardPosition } from "./types/CardPosition";
-import { CardPile } from "./types/CardPile";
 import { Locations } from "./types/enums";
 import { adjacentPairs } from "./utils/adjacentPairs";
 
@@ -336,7 +336,7 @@ export class SolitaireController {
         state.draw.cards.splice(from.position, cards.length);
         break;
       case Locations.TABLEAU:
-        this.tableauPile(state, from.column).cards.splice(
+        getTableauPile(state, from.column).cards.splice(
           from.position,
           cards.length,
         );
@@ -372,21 +372,13 @@ export class SolitaireController {
         state.draw.cards.push(...updatedCards);
         break;
       case Locations.TABLEAU:
-        this.tableauPile(state, to.column).cards.push(...updatedCards);
+        getTableauPile(state, to.column).cards.push(...updatedCards);
         break;
       default:
         if (isFoundationLocation(to.location)) {
           state.foundations[to.location].cards.push(...updatedCards);
         }
     }
-  }
-
-  private static tableauPile(state: GameState, column: number): CardPile {
-    const pile = state.tableau[column];
-    if (pile === undefined) {
-      throw new RangeError(`No tableau column ${String(column)}`);
-    }
-    return pile;
   }
 
   private static flipExposedCards(state: GameState): void {

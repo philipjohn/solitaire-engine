@@ -27,3 +27,12 @@ export function isFoundationLocation(
 ): location is FoundationLocation {
   return (FOUNDATION_LOCATIONS as readonly Locations[]).includes(location);
 }
+
+/** The tableau pile in `column`; throws if there is no such column. */
+export function getTableauPile(state: GameState, column: number): CardPile {
+  const pile = state.tableau[column];
+  if (pile === undefined) {
+    throw new RangeError(`No tableau column ${String(column)}`);
+  }
+  return pile;
+}

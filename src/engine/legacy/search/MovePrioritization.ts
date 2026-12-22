@@ -1,5 +1,5 @@
 import { Move } from "../types/Move";
-import { GameState } from "../types/GameState";
+import { GameState, getTableauPile } from "../types/GameState";
 import { Locations } from "../types/enums";
 
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- legacy static-only API, kept unchanged until #32 deletes legacy/
@@ -27,11 +27,8 @@ export class MovePrioritization {
     // Prioritize moves that reveal face-down cards
     const fromColumn =
       move.from.location === Locations.TABLEAU
-        ? state.tableau[move.from.column]
+        ? getTableauPile(state, move.from.column)
         : undefined;
-    if (move.from.location === Locations.TABLEAU && fromColumn === undefined) {
-      throw new RangeError(`No tableau column ${String(move.from.column)}`);
-    }
 
     if (fromColumn) {
       const remainingCards = fromColumn.cards.slice(0, move.from.position);
