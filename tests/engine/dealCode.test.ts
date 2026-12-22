@@ -4,10 +4,13 @@ import { fullDeck } from "@/engine/cards";
 import { parseDealCode, serialiseDealCode } from "@/engine/dealCode";
 import { ORDERED, parseOk } from "./fixtures";
 
+const anyDeck = fc.shuffledSubarray([...fullDeck()], {
+  minLength: 52,
+  maxLength: 52,
+});
+
 // Generates deal codes rather than decks, so a failure prints the deal code.
-const anyDealCode = fc
-  .shuffledSubarray([...fullDeck()], { minLength: 52, maxLength: 52 })
-  .map(serialiseDealCode);
+const anyDealCode = anyDeck.map(serialiseDealCode);
 
 describe("deal codes", () => {
   it("parses a deal code into its 52 cards, in order", () => {
@@ -21,14 +24,12 @@ describe("deal codes", () => {
 
   it("round-trips any deck through serialise and parse", async () => {
     await fc.assert(
-      fc.property(anyDealCode, (code) => {
-        const deck = parseOk(code);
-        expect(deck).toHaveLength(52);
-        expect(serialiseDealCode(deck)).toBe(code);
-        expect(parseDealCode(serialiseDealCode(deck))).toEqual({
-          ok: true,
-          deck,
-        });
+      fc.property(anyDeck, (deck) => {
+        // Compared with the generated deck, so losing its order fails. The
+        // code is the failure message, so a failure prints it.
+        const code = serialiseDealCode(deck);
+        expect(code, code).toHaveLength(104);
+        expect(parseDealCode(code), code).toEqual({ ok: true, deck });
       }),
     );
   });

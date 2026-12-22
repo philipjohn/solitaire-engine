@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardCode, fullDeck } from "@/engine/cards";
+import { type Card, cardCode, fullDeck } from "@/engine/cards";
 import { layOutDeal } from "@/engine/layout";
 import { PILE_IDS, type Pile } from "@/engine/piles";
 import { ORDERED, parseOk } from "./fixtures";
@@ -42,5 +42,16 @@ describe("layOutDeal", () => {
 
   it("refuses a deck that is not 52 cards", () => {
     expect(() => layOutDeal(fullDeck().slice(1))).toThrow(RangeError);
+  });
+
+  it("refuses a 52-slot deck with a card missing", () => {
+    // 27 is T6's face-up card; 51 is the bottom of the stock.
+    for (const missing of [0, 27, 51]) {
+      const holey = new Array<Card>(52);
+      parseOk(ORDERED).forEach((card, i) => {
+        if (i !== missing) holey[i] = card;
+      });
+      expect(() => layOutDeal(holey), String(missing)).toThrow(RangeError);
+    }
   });
 });

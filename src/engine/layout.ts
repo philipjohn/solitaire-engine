@@ -23,18 +23,28 @@ export function layOutDeal(deck: readonly Card[]): Piles {
       `A deal needs ${String(DECK_SIZE)} cards, got ${String(deck.length)}`,
     );
   }
+  // Every card goes through here, so a sparse array can't leave a hole.
+  const cardAt = (position: number): Card => {
+    const card = deck[position];
+    if (card === undefined) {
+      throw new RangeError(`The deal has no card at ${String(position)}`);
+    }
+    return card;
+  };
   const column = (col: number): Pile => {
     // Row r deals to columns r…6, so column `col` gets one card from each of
     // rows 0…col. Row r starts at deck position 7r - r(r-1)/2.
     const cards: Card[] = [];
     for (let row = 0; row <= col; row++) {
       const rowStart = TABLEAU_COLUMNS * row - (row * (row - 1)) / 2;
-      const card = deck[rowStart + col - row];
-      if (card !== undefined) cards.push(card);
+      cards.push(cardAt(rowStart + col - row));
     }
     return { cards, faceDown: col };
   };
-  const stockCards = deck.slice(TABLEAU_CARDS).reverse();
+  const stockCards: Card[] = [];
+  for (let position = DECK_SIZE - 1; position >= TABLEAU_CARDS; position--) {
+    stockCards.push(cardAt(position));
+  }
   return {
     stock: { cards: stockCards, faceDown: stockCards.length },
     waste: EMPTY,
