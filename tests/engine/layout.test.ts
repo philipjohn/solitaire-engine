@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { type Card, cardCode, fullDeck } from "@/engine/cards";
+import { type Card, fullDeck } from "@/engine/cards";
 import { layOutDeal } from "@/engine/layout";
-import { PILE_IDS, type Pile } from "@/engine/piles";
-import { ORDERED, parseOk } from "./fixtures";
-
-/** A pile as its card codes, bottom to top, with face-down cards in brackets. */
-function show(pile: Pile): string {
-  return pile.cards
-    .map((card, i) =>
-      i < pile.faceDown ? `[${cardCode(card)}]` : cardCode(card),
-    )
-    .join(" ");
-}
+import { PILE_IDS } from "@/engine/piles";
+import { ORDERED, parseOk, show } from "./fixtures";
 
 describe("layOutDeal", () => {
   it("deals the tableau row by row and the rest to the stock, first card on top", () => {
