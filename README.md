@@ -4,11 +4,11 @@ A TypeScript engine for Klondike solitaire. Klondike is the only variant it play
 
 The engine sets up games, checks and applies moves, and includes an A* solver that searches for a winning line from a position.
 
-The project is being modernised. [GLOSSARY.md](GLOSSARY.md) defines the domain terms and describes the target design, and [docs/adr/](docs/adr/) records design decisions. Some of what they describe, such as deal codes, configurable rules, and undo and hints in the engine, is not built yet. Today undo lives in the demo's hooks, and deals are shuffled at random.
+The project is being modernised. [GLOSSARY.md](GLOSSARY.md) defines the domain terms and describes the target design, and [docs/adr/](docs/adr/) records design decisions. Some of what they describe, such as configurable rules, and undo and hints in the engine, is not built yet. The new engine can parse and write deal codes, lay a deal out and generate one from a seed, but the demo doesn't use it yet: today undo lives in the demo's hooks, and deals are shuffled at random.
 
 ## Layout
 
-- `src/engine/` — the engine library. The current engine (game state, move rules, the solver, its types and the solver's priority queue) lives in `src/engine/legacy/` while the new engine is built beside it.
+- `src/engine/` — the engine library. The current engine (game state, move rules, the solver, its types and the solver's priority queue) lives in `src/engine/legacy/` while the new engine is built beside it. So far the new engine has cards and piles (`cards.ts`, `piles.ts`), deal codes (`dealCode.ts`), the deal layout (`layout.ts`) and seeds (`seed.ts`).
 - `src/components/`, `src/pages/`, `src/hooks/`, `src/index.css` — the demo, styled with plain CSS.
 - `tests/engine/` — engine unit and integration tests (Vitest, `node` environment).
 - `tests/e2e/` — reserved for the Playwright end-to-end tests (the folder doesn't exist until they are written).
