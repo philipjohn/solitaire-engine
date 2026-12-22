@@ -1,16 +1,18 @@
 import { type Card, colour } from "./cards";
 import type { Move } from "./moves";
 import {
-  FOUNDATION_IDS,
+  FOUNDATION_SUIT,
   type FoundationId,
-  PILE_IDS,
+  isFoundationId,
+  isPileId,
+  isTableauId,
   type PileId,
   type Pile,
   type Piles,
-  TABLEAU_IDS,
-  type TableauId,
 } from "./piles";
 import type { State } from "./state";
+
+const KING = 13;
 
 /** Why `apply` rejected a move. A closed list, so callers can rely on it. */
 export type RejectReason =
@@ -64,8 +66,8 @@ export function apply(state: State, move: Move): ApplyResult {
  * than `apply`, since it builds no new state.
  */
 export function rejection(state: State, move: Move): RejectReason | undefined {
-  // Checked at runtime because moves can come from outside TypeScript, such
-  // as a save.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- moves can come from outside TypeScript, such as a save
+  if (typeof move !== "object" || move === null) return "malformed-move";
   switch (move.type) {
     case "draw":
       return state.piles.stock.cards.length === 0 ? "stock-empty" : undefined;
@@ -182,24 +184,14 @@ function stacksOn(card: Card, below: Card): boolean {
 }
 
 function fitsFoundation(card: Card, id: FoundationId, pile: Pile): boolean {
-  return card.suit === id.charAt(1) && card.rank === pile.cards.length + 1;
+  return (
+    card.suit === FOUNDATION_SUIT[id] && card.rank === pile.cards.length + 1
+  );
 }
 
 function fitsTableau(card: Card, pile: Pile): boolean {
   const top = pile.cards[pile.cards.length - 1];
-  return top === undefined ? card.rank === 13 : stacksOn(card, top);
-}
-
-function isPileId(value: unknown): value is PileId {
-  return PILE_IDS.some((id) => id === value);
-}
-
-function isTableauId(id: PileId): id is TableauId {
-  return TABLEAU_IDS.some((tableau) => tableau === id);
-}
-
-function isFoundationId(id: PileId): id is FoundationId {
-  return FOUNDATION_IDS.some((foundation) => foundation === id);
+  return top === undefined ? card.rank === KING : stacksOn(card, top);
 }
 
 function accepted(state: State): ApplyResult {

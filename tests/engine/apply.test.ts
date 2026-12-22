@@ -320,6 +320,16 @@ describe("apply: rejected card moves", () => {
     ],
   ];
 
+  it.each([null, "draw", 3, {}])(
+    "rejects %j, which is not a move at all",
+    (notAMove) => {
+      expect(apply(state, notAMove as unknown as Move)).toEqual({
+        ok: false,
+        reason: "malformed-move",
+      });
+    },
+  );
+
   it.each(cases)("rejects %s", (_, move, reason) => {
     expect(apply(state, move)).toEqual({ ok: false, reason });
   });

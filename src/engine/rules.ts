@@ -21,12 +21,12 @@ const DEFAULT_RULES: Rules = {
 /**
  * The default rules (draw 1, unlimited recycles, foundation→tableau allowed)
  * with any options given replacing them. Throws a `RangeError` for a draw
- * count other than 1 or 3, or a recycle limit that isn't a whole number ≥ 0.
+ * count other than 1 or 3, a recycle limit that isn't a whole number ≥ 0 or
+ * null, or a foundation→tableau option that isn't a boolean.
  */
 export function rules(overrides: Partial<Rules> = {}): Rules {
   const result: Rules = { ...DEFAULT_RULES, ...overrides };
-  // Checked at runtime because rules can come from outside TypeScript.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- see above
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- rules can come from outside TypeScript, such as a save
   if (result.drawCount !== 1 && result.drawCount !== 3) {
     throw new RangeError(
       `The draw count must be 1 or 3, got ${String(result.drawCount)}`,
@@ -36,6 +36,11 @@ export function rules(overrides: Partial<Rules> = {}): Rules {
   if (limit !== null && !(Number.isInteger(limit) && limit >= 0)) {
     throw new RangeError(
       `The recycle limit must be a whole number or null, got ${String(limit)}`,
+    );
+  }
+  if (typeof result.foundationToTableau !== "boolean") {
+    throw new RangeError(
+      `foundationToTableau must be true or false, got ${String(result.foundationToTableau)}`,
     );
   }
   return result;

@@ -36,6 +36,12 @@ describe("rules", () => {
     }
   });
 
+  it("refuses a foundation→tableau option that is not a boolean", () => {
+    expect(() =>
+      rules({ foundationToTableau: "no" as unknown as boolean }),
+    ).toThrow(RangeError);
+  });
+
   it("is plain JSON-safe data, unlimited included", () => {
     const value = rules();
     expect(JSON.parse(JSON.stringify(value))).toEqual(value);

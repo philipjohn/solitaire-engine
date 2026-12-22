@@ -5,8 +5,8 @@ import { cardCode, fullDeck } from "@/engine/cards";
 import { serialiseDealCode } from "@/engine/dealCode";
 import { legalMoves } from "@/engine/legalMoves";
 import type { Move } from "@/engine/moves";
-import { FOUNDATION_IDS, PILE_IDS } from "@/engine/piles";
-import { rules } from "@/engine/rules";
+import { FOUNDATION_IDS, FOUNDATION_SUIT, PILE_IDS } from "@/engine/piles";
+import { type Rules, rules } from "@/engine/rules";
 import { initialState, type State } from "@/engine/state";
 import { parseOk } from "./fixtures";
 
@@ -37,7 +37,7 @@ const anyPicks = fc.array(fc.nat(), { maxLength: 300, size: "max" });
  */
 function play(
   code: string,
-  rulesUsed: ReturnType<typeof rules>,
+  rulesUsed: Rules,
   picks: readonly number[],
   check: (state: State, message: string) => void,
 ): void {
@@ -122,7 +122,7 @@ describe("move properties", () => {
             const pile = state.piles[id];
             const expected = pile.cards.map((_, i) => ({
               rank: i + 1,
-              suit: id.charAt(1),
+              suit: FOUNDATION_SUIT[id],
             }));
             expect(pile.cards, `${id} ${message}`).toEqual(expected);
             expect(pile.faceDown, `${id} ${message}`).toBe(0);
