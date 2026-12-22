@@ -5,7 +5,7 @@ export class CardPosition {
   position: number;
   column: number;
 
-  constructor(location: Locations, position: number, column: number = 0) {
+  constructor(location: Locations, position: number, column = 0) {
     this.location = location;
     this.position = position;
     this.column = column;

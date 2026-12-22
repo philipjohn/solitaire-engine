@@ -97,8 +97,8 @@ describe("CardPile", () => {
       expect(cloned).not.toBe(pile);
       expect(cloned.cards).not.toBe(pile.cards);
       expect(cloned.cards[0]).not.toBe(pile.cards[0]);
-      expect(cloned.cards[0].rank).toBe(card.rank);
-      expect(cloned.cards[0].suit).toBe(card.suit);
+      expect(cloned.cards[0]!.rank).toBe(card.rank);
+      expect(cloned.cards[0]!.suit).toBe(card.suit);
     });
   });
 });

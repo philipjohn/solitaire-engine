@@ -14,12 +14,6 @@ describe("Undo Functionality Integration", () => {
     // Record initial positions of all cards for comparison
     const initialStockCount = initialState.stock.cards.length;
     const initialDrawCount = initialState.draw.cards.length;
-    const initialTableauCounts = initialState.tableau.map(
-      (pile) => pile.cards.length,
-    );
-    const initialFoundationCounts = Object.values(initialState.foundations).map(
-      (pile) => pile.cards.length,
-    );
 
     // Apply a move (stock to draw)
     const stockToDraw = SolitaireController.getLegalMoves(initialState).find(
@@ -45,13 +39,8 @@ describe("Undo Functionality Integration", () => {
 
     // Apply another move if possible
     const secondMove = SolitaireController.getLegalMoves(stateAfterMove)[0];
-    let stateAfterSecondMove = stateAfterMove;
-
     if (secondMove && secondMove.from.location !== Locations.STOCK) {
-      stateAfterSecondMove = SolitaireController.applyMove(
-        stateAfterMove,
-        secondMove,
-      );
+      SolitaireController.applyMove(stateAfterMove, secondMove);
     }
 
     // Now simulate undo by recreating state with only first move
@@ -67,14 +56,14 @@ describe("Undo Functionality Integration", () => {
     // All tableau piles should have same counts as after first move
     undoState.tableau.forEach((pile, index) => {
       expect(pile.cards.length).toBe(
-        stateAfterMove.tableau[index].cards.length,
+        stateAfterMove.tableau[index]!.cards.length,
       );
     });
 
     // Foundation piles should be same as after first move
     Object.values(undoState.foundations).forEach((pile, index) => {
       expect(pile.cards.length).toBe(
-        Object.values(stateAfterMove.foundations)[index].cards.length,
+        Object.values(stateAfterMove.foundations)[index]!.cards.length,
       );
     });
   });
@@ -121,10 +110,7 @@ describe("Undo Functionality Integration", () => {
     );
 
     if (regularMove) {
-      const stateAfterRegularMove = SolitaireController.applyMove(
-        stateAfterCycling,
-        regularMove,
-      );
+      SolitaireController.applyMove(stateAfterCycling, regularMove);
 
       // Now simulate undo of only the regular move (not the cycling)
       // This should restore state to after cycling but before regular move
@@ -141,7 +127,7 @@ describe("Undo Functionality Integration", () => {
     // Find a tableau pile with face-down cards
     let testColumnIndex = -1;
     for (let i = 0; i < gameState.tableau.length; i++) {
-      const pile = gameState.tableau[i];
+      const pile = gameState.tableau[i]!;
       if (pile.cards.length > 1) {
         testColumnIndex = i;
         break;
@@ -150,7 +136,7 @@ describe("Undo Functionality Integration", () => {
 
     if (testColumnIndex === -1) return; // Skip if no suitable pile found
 
-    const testPile = gameState.tableau[testColumnIndex];
+    const testPile = gameState.tableau[testColumnIndex]!;
     const initialFaceUpStates = testPile.cards.map((card) => card.faceUp);
 
     // Try to move the top card somewhere
@@ -165,17 +151,14 @@ describe("Undo Functionality Integration", () => {
 
     if (possibleMoves.length === 0) return;
 
-    const moveToApply = possibleMoves[0];
-    const stateAfterMove = SolitaireController.applyMove(
-      gameState,
-      moveToApply,
-    );
+    const moveToApply = possibleMoves[0]!;
+    SolitaireController.applyMove(gameState, moveToApply);
 
     // Now undo by recreating initial state
     const undoState = GameStateFactory.createNewGame();
 
     // Verify face-up states are preserved
-    undoState.tableau[testColumnIndex].cards.forEach((card, index) => {
+    undoState.tableau[testColumnIndex]!.cards.forEach((card, index) => {
       expect(card.faceUp).toBe(initialFaceUpStates[index]);
     });
   });
@@ -203,7 +186,7 @@ describe("Undo Functionality Integration", () => {
     // Simulate undo of last move
     let undoState = GameStateFactory.createNewGame();
     for (let i = 0; i < moves.length - 1; i++) {
-      undoState = SolitaireController.applyMove(undoState, moves[i]);
+      undoState = SolitaireController.applyMove(undoState, moves[i]!);
     }
 
     // Should have one less move applied
@@ -216,7 +199,7 @@ describe("Undo Functionality Integration", () => {
     for (let i = 0; i < moves.length - 2; i++) {
       doubleUndoState = SolitaireController.applyMove(
         doubleUndoState,
-        moves[i],
+        moves[i]!,
       );
     }
 

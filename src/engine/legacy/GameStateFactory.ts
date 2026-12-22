@@ -3,6 +3,7 @@ import { Card } from "./types/Card";
 import { CardPile } from "./types/CardPile";
 import { Locations, Ranks, Suits } from "./types/enums";
 
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- legacy static-only API, kept unchanged until #32 deletes legacy/
 export class GameStateFactory {
   static createNewGame(): GameState {
     // Create a full deck of cards
@@ -16,13 +17,12 @@ export class GameStateFactory {
     let deckIndex = 0;
 
     for (let col = 0; col < 7; col++) {
-      const cards: Card[] = [];
-      for (let row = 0; row <= col; row++) {
-        const card = deck[deckIndex++];
+      const cards = deck.slice(deckIndex, deckIndex + col + 1);
+      deckIndex += cards.length;
+      for (const [row, card] of cards.entries()) {
         card.location = Locations.TABLEAU;
         card.position = row;
         card.faceUp = row === col; // Only top card is face up
-        cards.push(card);
       }
       tableau.push(new CardPile(Locations.TABLEAU, cards));
     }
@@ -76,7 +76,12 @@ export class GameStateFactory {
   private static shuffleDeck(deck: Card[]): void {
     for (let i = deck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [deck[i], deck[j]] = [deck[j], deck[i]];
+      const a = deck[i];
+      const b = deck[j];
+      if (a === undefined || b === undefined) {
+        throw new RangeError("Shuffle index out of range");
+      }
+      [deck[i], deck[j]] = [b, a];
     }
   }
 }

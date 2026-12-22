@@ -1,9 +1,4 @@
-interface GameHeaderProps {
-  onNewGame: () => void;
-  onRestart: () => void;
-}
-
-const GameHeader = ({ onNewGame, onRestart }: GameHeaderProps) => {
+const GameHeader = () => {
   return (
     <div className="game-header">
       <h1 className="game-header__title">Solitaire</h1>

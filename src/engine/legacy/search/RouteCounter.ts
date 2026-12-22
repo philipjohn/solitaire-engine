@@ -3,10 +3,11 @@ import { SolitaireController } from "../SolitaireController";
 import { SearchCache } from "./SearchCache";
 import { MovePrioritization } from "./MovePrioritization";
 
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- legacy static-only API, kept unchanged until #32 deletes legacy/
 export class RouteCounter {
   static countWinningRoutesOptimized(
     initialState: GameState,
-    maxStates: number = 1000,
+    maxStates = 1000,
   ): number {
     console.log("Starting optimized route counting...");
 
@@ -34,8 +35,9 @@ export class RouteCounter {
       }
 
       // If already calculated in this run, return cached result
-      if (visitedStates.has(stateHash)) {
-        return visitedStates.get(stateHash)!;
+      const visitedResult = visitedStates.get(stateHash);
+      if (visitedResult !== undefined) {
+        return visitedResult;
       }
 
       // If this is a win state, we found one route
@@ -71,8 +73,8 @@ export class RouteCounter {
 
     const totalRoutes = exploreRoutes(initialState, 0);
 
-    console.log(`Total winning routes found: ${totalRoutes}`);
-    console.log(`States explored: ${statesExplored}`);
+    console.log(`Total winning routes found: ${String(totalRoutes)}`);
+    console.log(`States explored: ${String(statesExplored)}`);
 
     return totalRoutes;
   }

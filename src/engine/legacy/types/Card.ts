@@ -11,8 +11,8 @@ export class Card {
     rank: Ranks,
     suit: Suits,
     location: Locations = Locations.STOCK,
-    position: number = 0,
-    faceUp: boolean = false,
+    position = 0,
+    faceUp = false,
   ) {
     this.rank = rank;
     this.suit = suit;
@@ -66,7 +66,7 @@ export class Card {
   }
 
   static fromString(str: string): Card {
-    const rankMap: { [key: string]: Ranks } = {
+    const rankMap: Record<string, Ranks> = {
       A: Ranks.ACE,
       "2": Ranks.TWO,
       "3": Ranks.THREE,
@@ -82,7 +82,7 @@ export class Card {
       K: Ranks.KING,
     };
 
-    const suitMap: { [key: string]: Suits } = {
+    const suitMap: Record<string, Suits> = {
       "♥": Suits.HEARTS,
       "♦": Suits.DIAMONDS,
       "♣": Suits.CLUBS,

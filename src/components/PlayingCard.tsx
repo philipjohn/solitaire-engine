@@ -1,5 +1,5 @@
 import { Card } from "../engine/legacy/types/Card";
-import { Suits } from "../engine/legacy/types/enums";
+import { Ranks, Suits } from "../engine/legacy/types/enums";
 import { Heart, Diamond, Club, Spade } from "lucide-react";
 import { CSSProperties } from "react";
 
@@ -47,7 +47,7 @@ const PlayingCard = ({
   };
 
   const getRankSymbol = (rank: number) => {
-    const rankMap: { [key: number]: string } = {
+    const rankMap: Record<number, string> = {
       1: "A",
       2: "2",
       3: "3",
@@ -62,7 +62,7 @@ const PlayingCard = ({
       12: "Q",
       13: "K",
     };
-    return rankMap[rank] || "";
+    return rankMap[rank] ?? "";
   };
 
   if (placeholder) {
@@ -86,10 +86,6 @@ const PlayingCard = ({
     );
   }
 
-  if (!card) {
-    return <div className={`card card--blank ${className}`} style={style} />;
-  }
-
   const suitColor = getSuitColor(card.suit);
   const rankSymbol = getRankSymbol(card.rank);
   const suitIcon = getSuitIcon(card.suit);
@@ -109,12 +105,12 @@ const PlayingCard = ({
 
       {/* Center suit symbol for face cards and aces */}
       <div className="card__center">
-        {(card.rank === 1 || card.rank >= 11) && (
+        {(card.rank === Ranks.ACE || card.rank >= Ranks.JACK) && (
           <div className="card__center-suit card__center-suit--large">
             {suitIcon}
           </div>
         )}
-        {card.rank >= 2 && card.rank <= 10 && (
+        {card.rank >= Ranks.TWO && card.rank <= Ranks.TEN && (
           <div className="card__center-suit">{suitIcon}</div>
         )}
       </div>

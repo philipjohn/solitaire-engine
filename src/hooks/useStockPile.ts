@@ -38,7 +38,7 @@ export const useStockPile = (
     );
 
     if (stockMove) {
-      console.log(`Drawing ${stockMove.cards.length} cards from stock`);
+      console.log(`Drawing ${String(stockMove.cards.length)} cards from stock`);
       applyMoveWithHistory(stockMove);
     } else {
       console.log("No cards in stock to draw");

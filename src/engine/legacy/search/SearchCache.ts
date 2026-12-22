@@ -1,6 +1,7 @@
 import { GameState } from "../types/GameState";
 import { SolitaireController } from "../SolitaireController";
 
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- legacy static-only API, kept unchanged until #32 deletes legacy/
 export class SearchCache {
   private static heuristicCache = new Map<string, number>();
   private static routeCache = new Map<string, number>();
@@ -9,8 +10,9 @@ export class SearchCache {
 
   static getCachedHeuristic(state: GameState): number {
     const hash = SolitaireController.hashState(state);
-    if (this.heuristicCache.has(hash)) {
-      return this.heuristicCache.get(hash)!;
+    const cached = this.heuristicCache.get(hash);
+    if (cached !== undefined) {
+      return cached;
     }
 
     const heuristic = SolitaireController.evaluateHeuristic(state);

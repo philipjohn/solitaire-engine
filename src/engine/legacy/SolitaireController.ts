@@ -1,10 +1,16 @@
-import { GameState } from "./types/GameState";
+import {
+  FOUNDATION_LOCATIONS,
+  GameState,
+  getTableauPile,
+  isFoundationLocation,
+} from "./types/GameState";
 import { Move } from "./types/Move";
 import { Card } from "./types/Card";
 import { CardPosition } from "./types/CardPosition";
-import { CardPile } from "./types/CardPile";
-import { Locations, Ranks, Suits } from "./types/enums";
+import { Locations } from "./types/enums";
+import { adjacentPairs } from "./utils/adjacentPairs";
 
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- legacy static-only API, kept unchanged until #32 deletes legacy/
 export class SolitaireController {
   // Cache for expensive calculations
   private static moveCache = new Map<string, Move[]>();
@@ -16,15 +22,14 @@ export class SolitaireController {
 
     // Check draw pile
     const drawTop = state.draw.getTopCard();
-    if (drawTop && drawTop.faceUp) {
+    if (drawTop?.faceUp) {
       movableCards.push([drawTop]);
     }
 
     // Check tableau columns
-    state.tableau.forEach((pile, columnIndex) => {
+    state.tableau.forEach((pile) => {
       const cards = pile.cards;
-      for (let i = 0; i < cards.length; i++) {
-        const card = cards[i];
+      for (const [i, card] of cards.entries()) {
         if (card.faceUp) {
           // Get sequence of cards from this position to the end
           const sequence = cards.slice(i);
@@ -49,15 +54,19 @@ export class SolitaireController {
   static getLegalMoves(state: GameState): Move[] {
     // Check cache first
     const stateHash = this.hashState(state);
-    if (this.moveCache.has(stateHash)) {
-      return this.moveCache.get(stateHash)!;
+    const cachedMoves = this.moveCache.get(stateHash);
+    if (cachedMoves !== undefined) {
+      return cachedMoves;
     }
 
     const moves: Move[] = [];
     const movableCardSequences = this.getMovableCards(state);
 
     movableCardSequences.forEach((cardSequence) => {
-      const firstCard = cardSequence[0];
+      const [firstCard] = cardSequence;
+      if (firstCard === undefined) {
+        return;
+      }
 
       // Try moving to tableau columns
       state.tableau.forEach((pile, columnIndex) => {
@@ -74,17 +83,15 @@ export class SolitaireController {
 
       // Try moving to foundations (only single cards)
       if (cardSequence.length === 1) {
-        const card = cardSequence[0];
-        Object.entries(state.foundations).forEach(([location, pile]) => {
+        const card = firstCard;
+        for (const location of FOUNDATION_LOCATIONS) {
+          const pile = state.foundations[location];
           if (pile.canAccept(card)) {
             const fromPos = this.getCardPosition(state, card);
-            const toPos = new CardPosition(
-              location as Locations,
-              pile.cards.length,
-            );
+            const toPos = new CardPosition(location, pile.cards.length);
             moves.push(new Move(fromPos, toPos, [card]));
           }
-        });
+        }
       }
     });
 
@@ -187,7 +194,7 @@ export class SolitaireController {
 
     state.tableau.forEach((pile, i) => {
       parts.push(
-        `T${i}:` +
+        `T${String(i)}:` +
           pile.cards
             .map((c) => c.toString() + (c.faceUp ? "U" : "D"))
             .join(","),
@@ -214,8 +221,9 @@ export class SolitaireController {
   static evaluateHeuristic(state: GameState): number {
     // Check cache first
     const stateHash = this.hashState(state);
-    if (this.heuristicCache.has(stateHash)) {
-      return this.heuristicCache.get(stateHash)!;
+    const cachedScore = this.heuristicCache.get(stateHash);
+    if (cachedScore !== undefined) {
+      return cachedScore;
     }
 
     let score = 0;
@@ -240,14 +248,12 @@ export class SolitaireController {
 
     // Cards in proper sequence in tableau (bonus)
     state.tableau.forEach((pile) => {
-      for (let i = 0; i < pile.cards.length - 1; i++) {
-        const current = pile.cards[i];
-        const next = pile.cards[i + 1];
+      for (const [current, next] of adjacentPairs(pile.cards)) {
         if (
           current.faceUp &&
           next.faceUp &&
           current.colour !== next.colour &&
-          current.rank === next.rank + 1
+          current.rank - next.rank === 1
         ) {
           score += 2;
         }
@@ -282,11 +288,8 @@ export class SolitaireController {
   private static isValidTableauSequence(cards: Card[]): boolean {
     if (cards.length === 1) return true;
 
-    for (let i = 0; i < cards.length - 1; i++) {
-      const current = cards[i];
-      const next = cards[i + 1];
-
-      if (current.colour === next.colour || current.rank !== next.rank + 1) {
+    for (const [current, next] of adjacentPairs(cards)) {
+      if (current.colour === next.colour || current.rank - next.rank !== 1) {
         return false;
       }
     }
@@ -302,12 +305,7 @@ export class SolitaireController {
     }
 
     // Search in tableau
-    for (
-      let columnIndex = 0;
-      columnIndex < state.tableau.length;
-      columnIndex++
-    ) {
-      const pile = state.tableau[columnIndex];
+    for (const [columnIndex, pile] of state.tableau.entries()) {
       const cardIndex = pile.cards.indexOf(card);
       if (cardIndex !== -1) {
         return new CardPosition(Locations.TABLEAU, cardIndex, columnIndex);
@@ -315,10 +313,10 @@ export class SolitaireController {
     }
 
     // Search in foundations
-    for (const [location, pile] of Object.entries(state.foundations)) {
-      const cardIndex = pile.cards.indexOf(card);
+    for (const location of FOUNDATION_LOCATIONS) {
+      const cardIndex = state.foundations[location].cards.indexOf(card);
       if (cardIndex !== -1) {
-        return new CardPosition(location as Locations, cardIndex);
+        return new CardPosition(location, cardIndex);
       }
     }
 
@@ -338,13 +336,17 @@ export class SolitaireController {
         state.draw.cards.splice(from.position, cards.length);
         break;
       case Locations.TABLEAU:
-        state.tableau[from.column].cards.splice(from.position, cards.length);
+        getTableauPile(state, from.column).cards.splice(
+          from.position,
+          cards.length,
+        );
         break;
       default:
-        if (from.location in state.foundations) {
-          state.foundations[
-            from.location as keyof typeof state.foundations
-          ].cards.splice(from.position, cards.length);
+        if (isFoundationLocation(from.location)) {
+          state.foundations[from.location].cards.splice(
+            from.position,
+            cards.length,
+          );
         }
     }
   }
@@ -370,24 +372,20 @@ export class SolitaireController {
         state.draw.cards.push(...updatedCards);
         break;
       case Locations.TABLEAU:
-        state.tableau[to.column].cards.push(...updatedCards);
+        getTableauPile(state, to.column).cards.push(...updatedCards);
         break;
       default:
-        if (to.location in state.foundations) {
-          state.foundations[
-            to.location as keyof typeof state.foundations
-          ].cards.push(...updatedCards);
+        if (isFoundationLocation(to.location)) {
+          state.foundations[to.location].cards.push(...updatedCards);
         }
     }
   }
 
   private static flipExposedCards(state: GameState): void {
     state.tableau.forEach((pile) => {
-      if (pile.cards.length > 0) {
-        const topCard = pile.cards[pile.cards.length - 1];
-        if (!topCard.faceUp) {
-          topCard.faceUp = true;
-        }
+      const topCard = pile.cards[pile.cards.length - 1];
+      if (topCard && !topCard.faceUp) {
+        topCard.faceUp = true;
       }
     });
   }

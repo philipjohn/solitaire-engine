@@ -54,7 +54,7 @@ const Index = () => {
   return (
     <div className="page">
       <div className="page__inner">
-        <GameHeader onNewGame={newGame} onRestart={restart} />
+        <GameHeader />
 
         <div className="page__layout">
           <div className="page__main">
