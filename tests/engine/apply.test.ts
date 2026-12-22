@@ -227,9 +227,10 @@ describe("apply: rejected card moves", () => {
   const state = stateOf({
     stock: "5C",
     waste: "AC 2S",
-    T0: "[KD] [QC] 9H 8S 8D",
+    T0: "[KD] [QC] 9H 8S 9C",
     T1: "TS",
     T2: "",
+    T3: "8D",
     FH: "AH",
   });
   const cases: [string, Move, RejectReason][] = [
@@ -311,6 +312,11 @@ describe("apply: rejected card moves", () => {
     [
       "a card of the same colour",
       { type: "move", from: "T0", index: 4, to: "T1" },
+      "tableau-rejects",
+    ],
+    [
+      "a card that isn't one rank lower",
+      { type: "move", from: "T3", index: 0, to: "T1" },
       "tableau-rejects",
     ],
     [
