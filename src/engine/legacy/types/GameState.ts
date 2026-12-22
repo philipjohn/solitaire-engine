@@ -1,6 +1,5 @@
-
-import { CardPile } from './CardPile';
-import { Locations } from './enums';
+import { CardPile } from "./CardPile";
+import { Locations } from "./enums";
 
 export interface GameState {
   stock: CardPile;

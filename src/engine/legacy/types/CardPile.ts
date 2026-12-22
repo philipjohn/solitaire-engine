@@ -1,6 +1,5 @@
-
-import { Card } from './Card';
-import { Locations, Ranks, Colours } from './enums';
+import { Card } from "./Card";
+import { Locations, Ranks, Colours } from "./enums";
 
 export class CardPile {
   location: Locations;
@@ -50,8 +49,15 @@ export class CardPile {
   }
 
   clone(): CardPile {
-    const clonedCards = this.cards.map(card => 
-      new Card(card.rank, card.suit, card.location, card.position, card.faceUp)
+    const clonedCards = this.cards.map(
+      (card) =>
+        new Card(
+          card.rank,
+          card.suit,
+          card.location,
+          card.position,
+          card.faceUp,
+        ),
     );
     return new CardPile(this.location, clonedCards);
   }

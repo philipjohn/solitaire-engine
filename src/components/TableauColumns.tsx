@@ -1,6 +1,5 @@
-
-import PlayingCard from './PlayingCard';
-import { GameState } from '../engine/legacy/types/GameState';
+import PlayingCard from "./PlayingCard";
+import { GameState } from "../engine/legacy/types/GameState";
 
 interface TableauColumnsProps {
   gameState: GameState;
@@ -9,7 +8,12 @@ interface TableauColumnsProps {
   onCardDragStart: (e: React.DragEvent, card: any, sourceInfo: any) => void;
 }
 
-const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: TableauColumnsProps) => {
+const TableauColumns = ({
+  gameState,
+  onCardDrop,
+  onDragOver,
+  onCardDragStart,
+}: TableauColumnsProps) => {
   const calculateCardOffset = (cards: any[], cardIndex: number): number => {
     let offset = 0;
     for (let i = 0; i < cardIndex; i++) {
@@ -25,13 +29,15 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
         const cards = pile.cards;
         const maxOffset = calculateCardOffset(cards, cards.length);
         const minHeight = Math.max(112, 112 + maxOffset); // Card height + total stacking offset
-        
+
         return (
           <div key={index} className="tableau__column">
-            <div 
-              className="tableau__stack" 
+            <div
+              className="tableau__stack"
               style={{ minHeight: `${minHeight}px` }}
-              onDrop={(e) => onCardDrop(e, { target: 'tableau', column: index })}
+              onDrop={(e) =>
+                onCardDrop(e, { target: "tableau", column: index })
+              }
               onDragOver={onDragOver}
             >
               {cards.length === 0 ? (
@@ -41,14 +47,21 @@ const TableauColumns = ({ gameState, onCardDrop, onDragOver, onCardDragStart }: 
                   <PlayingCard
                     key={`${card.rank}-${card.suit}-${cardIndex}`}
                     card={card}
-                    className={card.faceUp ? 'is-draggable' : ''}
-                    style={{ 
+                    className={card.faceUp ? "is-draggable" : ""}
+                    style={{
                       top: `${calculateCardOffset(cards, cardIndex)}px`,
                       zIndex: cardIndex + 10,
-                      position: 'absolute'
+                      position: "absolute",
                     }}
                     draggable={card.faceUp}
-                    onDragStart={(e) => card.faceUp && onCardDragStart(e, card, { source: 'tableau', column: index, cardIndex })}
+                    onDragStart={(e) =>
+                      card.faceUp &&
+                      onCardDragStart(e, card, {
+                        source: "tableau",
+                        column: index,
+                        cardIndex,
+                      })
+                    }
                   />
                 ))
               )}

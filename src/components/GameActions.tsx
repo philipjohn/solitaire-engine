@@ -1,5 +1,4 @@
-
-import { Undo, RotateCcw } from 'lucide-react';
+import { Undo, RotateCcw } from "lucide-react";
 
 interface GameActionsProps {
   onUndo: () => void;
@@ -8,7 +7,12 @@ interface GameActionsProps {
   canUndo: boolean;
 }
 
-const GameActions = ({ onUndo, onRestart, onNewGame, canUndo }: GameActionsProps) => {
+const GameActions = ({
+  onUndo,
+  onRestart,
+  onNewGame,
+  canUndo,
+}: GameActionsProps) => {
   return (
     <div className="game-actions">
       <button

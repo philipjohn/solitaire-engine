@@ -1,4 +1,3 @@
-
 interface GameHeaderProps {
   onNewGame: () => void;
   onRestart: () => void;
