@@ -1,15 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cardCode, fullDeck } from "@/engine/cards";
-import { parseDealCode } from "@/engine/dealCode";
 import { layOutDeal } from "@/engine/layout";
 import { PILE_IDS, type Pile } from "@/engine/piles";
-
-// Cards in deck order: clubs, diamonds, hearts, spades, each ace to king.
-const ORDERED =
-  "AC2C3C4C5C6C7C8C9CTCJCQCKC" +
-  "AD2D3D4D5D6D7D8D9DTDJDQDKD" +
-  "AH2H3H4H5H6H7H8H9HTHJHQHKH" +
-  "AS2S3S4S5S6S7S8S9STSJSQSKS";
+import { ORDERED, parseOk } from "./fixtures";
 
 /** A pile as its card codes, bottom to top, with face-down cards in brackets. */
 function show(pile: Pile): string {
@@ -22,9 +15,7 @@ function show(pile: Pile): string {
 
 describe("layOutDeal", () => {
   it("deals the tableau row by row and the rest to the stock, first card on top", () => {
-    const parsed = parseDealCode(ORDERED);
-    if (!parsed.ok) throw new Error("fixture must parse");
-    const piles = layOutDeal(parsed.deck);
+    const piles = layOutDeal(parseOk(ORDERED));
 
     expect(Object.keys(piles).sort()).toEqual([...PILE_IDS].sort());
     expect(show(piles.T0)).toBe("AC");
@@ -45,7 +36,7 @@ describe("layOutDeal", () => {
   });
 
   it("produces plain JSON-safe data", () => {
-    const piles = layOutDeal(fullDeck());
+    const piles = layOutDeal(parseOk(ORDERED));
     expect(JSON.parse(JSON.stringify(piles))).toEqual(piles);
   });
 

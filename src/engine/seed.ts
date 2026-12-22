@@ -13,8 +13,8 @@ export function dealCodeFromSeed(seed: number): string {
     throw new RangeError(`A seed must be a uint32, got ${String(seed)}`);
   }
   const random = mulberry32(seed);
-  // Draw the cards one at a time, uniformly from those left: a Fisher–Yates
-  // shuffle.
+  // Draw the cards one at a time, each uniformly from those left, so every
+  // order is equally likely.
   const remaining = [...fullDeck()];
   const deck = [];
   while (remaining.length > 0) {

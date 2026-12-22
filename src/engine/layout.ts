@@ -1,8 +1,7 @@
-import type { Card } from "./cards";
+import { type Card, DECK_SIZE } from "./cards";
 import type { Pile, Piles } from "./piles";
 
-const DECK_SIZE = 52;
-const TABLEAU_SIZE = 7;
+const TABLEAU_COLUMNS = 7;
 /** 7 + 6 + … + 1 */
 const TABLEAU_CARDS = 28;
 const EMPTY: Pile = { cards: [], faceDown: 0 };
@@ -29,8 +28,9 @@ export function layOutDeal(deck: readonly Card[]): Piles {
     // rows 0…col. Row r starts at deck position 7r - r(r-1)/2.
     const cards: Card[] = [];
     for (let row = 0; row <= col; row++) {
-      const start = TABLEAU_SIZE * row - (row * (row - 1)) / 2;
-      cards.push(...deck.slice(start + col - row, start + col - row + 1));
+      const rowStart = TABLEAU_COLUMNS * row - (row * (row - 1)) / 2;
+      const card = deck[rowStart + col - row];
+      if (card !== undefined) cards.push(card);
     }
     return { cards, faceDown: col };
   };

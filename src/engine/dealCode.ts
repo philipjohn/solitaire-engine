@@ -1,4 +1,4 @@
-import { type Card, cardCode, parseCardCode } from "./cards";
+import { type Card, cardCode, DECK_SIZE, parseCardCode } from "./cards";
 
 /**
  * Why a deal code didn't parse. `position` counts cards from 0, so the card
@@ -14,14 +14,12 @@ export type DealCodeError =
   | {
       readonly kind: "duplicate-card";
       readonly position: number;
-      readonly card: string;
+      readonly cardCode: string;
     };
 
 export type ParseDealCodeResult =
   | { readonly ok: true; readonly deck: readonly Card[] }
   | { readonly ok: false; readonly error: DealCodeError };
-
-const DECK_SIZE = 52;
 
 /**
  * Reads a deal code: 52 two-character card codes (rank `A23456789TJQK`, then
@@ -43,7 +41,7 @@ export function parseDealCode(code: string): ParseDealCodeResult {
     if (seen.has(text)) {
       return {
         ok: false,
-        error: { kind: "duplicate-card", position, card: text },
+        error: { kind: "duplicate-card", position, cardCode: text },
       };
     }
     seen.add(text);

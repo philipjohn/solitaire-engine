@@ -17,7 +17,8 @@ describe("dealCodeFromSeed", () => {
   it("always gives a valid deal code", async () => {
     await fc.assert(
       fc.property(anySeed, (seed) => {
-        expect(parseDealCode(dealCodeFromSeed(seed)).ok).toBe(true);
+        const code = dealCodeFromSeed(seed);
+        expect(parseDealCode(code), code).toMatchObject({ ok: true });
       }),
     );
   });

@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 import { fullDeck } from "@/engine/cards";
 import { parseDealCode, serialiseDealCode } from "@/engine/dealCode";
-
-const ORDERED =
-  "AC2C3C4C5C6C7C8C9CTCJCQCKC" +
-  "AD2D3D4D5D6D7D8D9DTDJDQDKD" +
-  "AH2H3H4H5H6H7H8H9HTHJHQHKH" +
-  "AS2S3S4S5S6S7S8S9STSJSQSKS";
+import { ORDERED, parseOk } from "./fixtures";
 
 // Generates deal codes rather than decks, so a failure prints the deal code.
 const anyDealCode = fc
@@ -73,7 +68,7 @@ describe("deal codes", () => {
     const code = `${ORDERED.slice(0, 102)}AC`;
     expect(parseDealCode(code)).toEqual({
       ok: false,
-      error: { kind: "duplicate-card", position: 51, card: "AC" },
+      error: { kind: "duplicate-card", position: 51, cardCode: "AC" },
     });
   });
 
@@ -90,9 +85,3 @@ describe("deal codes", () => {
     );
   });
 });
-
-function parseOk(code: string) {
-  const result = parseDealCode(code);
-  if (!result.ok) throw new Error(`Expected ${code} to parse`);
-  return result.deck;
-}

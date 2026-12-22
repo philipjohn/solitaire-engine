@@ -18,6 +18,9 @@ export const RANKS: readonly Rank[] = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
 ];
 
+/** The number of cards in a deck and in a deal. */
+export const DECK_SIZE = 52;
+
 const RANK_CHARS = "A23456789TJQK";
 
 /** The card's two-character code: rank (`A23456789TJQK`) then suit (`CDHS`). */
