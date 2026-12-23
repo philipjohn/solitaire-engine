@@ -20,11 +20,18 @@ const DEFAULT_RULES: Rules = {
 
 /**
  * The default rules (draw 1, unlimited recycles, foundation→tableau allowed)
- * with any options given replacing them. Throws a `RangeError` for a draw
- * count other than 1 or 3, a recycle limit that isn't a whole number ≥ 0 or
+ * with any options given replacing them. Throws a `RangeError` for options
+ * that aren't an object, a draw count other than 1 or 3, a recycle limit that isn't a whole number ≥ 0 or
  * null, or a foundation→tableau option that isn't a boolean.
  */
 export function rules(overrides: Partial<Rules> = {}): Rules {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- rules can come from outside TypeScript, such as a save
+  if (typeof overrides !== "object" || overrides === null) {
+    throw new RangeError(`Rules must be an object, got ${String(overrides)}`);
+  }
+  if (Array.isArray(overrides)) {
+    throw new RangeError("Rules must be an object, got an array");
+  }
   const given = { ...DEFAULT_RULES, ...overrides };
   // Only the three options, so no extra property can make the rules unsafe
   // for JSON.

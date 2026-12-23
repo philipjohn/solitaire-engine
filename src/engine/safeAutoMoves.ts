@@ -11,6 +11,11 @@ import type { State } from "./state";
  * already hold the card one rank below it, so no card that could still be
  * built on it is left in play.
  *
+ * When cards may move from a foundation back to the tableau, a card of rank
+ * 4 or more also waits for the other foundation of its own colour to hold
+ * the card two ranks below it. Otherwise an opposite-colour card could be
+ * brought back onto it to take that card, which is still in play.
+ *
  * In draw 3, a move from the waste is left out while the stock still has
  * cards and another recycle is allowed: taking a card out of the waste
  * shifts how the next pass groups the cards, which can bury a card that
@@ -26,11 +31,15 @@ export function safeAutoMoves(state: State): Move[] {
     const card = pile.cards[move.index];
     if (card === undefined) return false;
     if (card.rank <= 2) return true;
-    return FOUNDATION_IDS.every(
-      (id) =>
-        suitColour(FOUNDATION_SUIT[id]) === colour(card) ||
-        state.piles[id].cards.length >= card.rank - 1,
-    );
+    const returns = state.rules.foundationToTableau && card.rank >= 4;
+    return FOUNDATION_IDS.every((id) => {
+      const held = state.piles[id].cards.length;
+      if (suitColour(FOUNDATION_SUIT[id]) !== colour(card)) {
+        return held >= card.rank - 1;
+      }
+      // The card's own foundation always holds the rank below: the move is legal.
+      return !returns || held >= card.rank - 2;
+    });
   });
 }
 

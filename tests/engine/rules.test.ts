@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rules } from "@/engine/rules";
+import { type Rules, rules } from "@/engine/rules";
 
 describe("rules", () => {
   it("defaults to draw 1, unlimited recycles and foundation→tableau allowed", () => {
@@ -32,6 +32,13 @@ describe("rules", () => {
       foundationToTableau: true,
     });
     expect(() => JSON.stringify(result)).not.toThrow();
+  });
+
+  it("refuses overrides that aren't an object", () => {
+    // Casts because callers outside TypeScript, such as a save, can send these.
+    for (const bad of [false, null, 3, "draw 3", []]) {
+      expect(() => rules(bad as unknown as Partial<Rules>)).toThrow(RangeError);
+    }
   });
 
   it("refuses a draw count other than 1 or 3", () => {

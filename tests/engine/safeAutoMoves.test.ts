@@ -5,7 +5,7 @@ import { legalMoves } from "@/engine/legalMoves";
 import { isFoundationId } from "@/engine/piles";
 import { rules } from "@/engine/rules";
 import { safeAutoMoves } from "@/engine/safeAutoMoves";
-import { anyDealCode, anyPicks } from "./arbitraries";
+import { anyDealCode, anyPicks, anyRules } from "./arbitraries";
 import { stateOf } from "./fixtures";
 
 const full = (suit: string, upTo = 13) =>
@@ -97,21 +97,45 @@ describe("safeAutoMoves", () => {
     );
   });
 
+  it("with foundation→tableau, waits for the other same-colour suit to reach two below", () => {
+    // A JD brought back onto the QC could take the TS, still in play.
+    const piles = (spades: number) => ({
+      FC: full("C", 11),
+      FD: full("D", 11),
+      FH: full("H", 11),
+      FS: full("S", spades),
+      T0: "QC",
+    });
+    const move = { type: "move", from: "T0", index: 0, to: "FC" };
+    const returns = { rules: rules({ foundationToTableau: true }) };
+    expect(safeAutoMoves(stateOf(piles(8), returns))).toEqual([]);
+    expect(safeAutoMoves(stateOf(piles(10), returns))).toEqual([move]);
+    // Without returns, a card on a foundation can never be needed again.
+    expect(
+      safeAutoMoves(
+        stateOf(piles(8), { rules: rules({ foundationToTableau: false }) }),
+      ),
+    ).toEqual([move]);
+  });
+
   it("leaves out a two whose ace is still out and an ace under another card", () => {
     expect(safeAutoMoves(stateOf({ T0: "2D", T1: "AS KD" }))).toEqual([]);
   });
 
   it("lists only legal moves to a foundation", async () => {
     await fc.assert(
-      fc.property(anyDealCode, anyPicks, (deal, picks) => {
-        let game = createGame({ deal });
+      fc.property(anyDealCode, anyRules, anyPicks, (deal, r, picks) => {
+        let game = createGame({ deal, rules: r });
         for (const pick of picks) {
           const legal = legalMoves(game.state);
           for (const move of safeAutoMoves(game.state)) {
             expect(legal, deal).toContainEqual(move);
             expect(move.type === "move" && isFoundationId(move.to)).toBe(true);
           }
-          const result = play(game, legal[pick % legal.length]!);
+          // A position can have no legal moves at all.
+          const next = legal[pick % legal.length];
+          if (next === undefined) break;
+          const result = play(game, next);
           if (!result.ok) throw new Error(result.reason);
           game = result.game;
         }
