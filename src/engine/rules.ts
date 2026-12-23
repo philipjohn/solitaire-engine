@@ -25,7 +25,14 @@ const DEFAULT_RULES: Rules = {
  * null, or a foundation→tableau option that isn't a boolean.
  */
 export function rules(overrides: Partial<Rules> = {}): Rules {
-  const result: Rules = { ...DEFAULT_RULES, ...overrides };
+  const given = { ...DEFAULT_RULES, ...overrides };
+  // Only the three options, so no extra property can make the rules unsafe
+  // for JSON.
+  const result: Rules = {
+    drawCount: given.drawCount,
+    recycleLimit: given.recycleLimit,
+    foundationToTableau: given.foundationToTableau,
+  };
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- rules can come from outside TypeScript, such as a save
   if (result.drawCount !== 1 && result.drawCount !== 3) {
     throw new RangeError(

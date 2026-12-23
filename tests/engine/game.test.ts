@@ -37,6 +37,16 @@ describe("createGame", () => {
     expect(() => createGame({ deal: ORDERED.slice(2) })).toThrow(RangeError);
   });
 
+  it("rejects a deal code that isn't a string", () => {
+    // Cast because callers outside TypeScript, such as a save, can send this.
+    expect(() => createGame({ deal: null as unknown as string })).toThrow(
+      RangeError,
+    );
+    expect(() => createGame({ deal: 5 as unknown as string })).toThrow(
+      RangeError,
+    );
+  });
+
   it("rejects invalid rules", () => {
     expect(() =>
       createGame({ deal: ORDERED, rules: { drawCount: 2 as 1 } }),

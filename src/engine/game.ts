@@ -54,6 +54,10 @@ export function createGame(options: GameOptions): Game {
     throw new TypeError("A game needs a deal code or a seed: one, not both");
   }
   const deal = seed === undefined ? dealCode : dealCodeFromSeed(seed);
+  // Checked because options can come from outside TypeScript, such as a save.
+  if (typeof deal !== "string") {
+    throw new RangeError(`A deal code must be a string, got ${String(deal)}`);
+  }
   const parsed = parseDealCode(deal);
   if (!parsed.ok) {
     throw new RangeError(

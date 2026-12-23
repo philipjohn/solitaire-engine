@@ -23,6 +23,17 @@ describe("rules", () => {
     });
   });
 
+  it("keeps only the three rule options, so the result stays JSON-safe", () => {
+    const extra = { drawCount: 3 as const, metadata: BigInt(1) };
+    const result = rules(extra);
+    expect(result).toEqual({
+      drawCount: 3,
+      recycleLimit: null,
+      foundationToTableau: true,
+    });
+    expect(() => JSON.stringify(result)).not.toThrow();
+  });
+
   it("refuses a draw count other than 1 or 3", () => {
     // Cast because callers outside TypeScript, such as a save, can send this.
     expect(() => rules({ drawCount: 2 as 1 })).toThrow(RangeError);

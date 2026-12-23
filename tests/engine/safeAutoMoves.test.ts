@@ -3,9 +3,43 @@ import * as fc from "fast-check";
 import { createGame, play } from "@/engine/game";
 import { legalMoves } from "@/engine/legalMoves";
 import { isFoundationId } from "@/engine/piles";
+import { rules } from "@/engine/rules";
 import { safeAutoMoves } from "@/engine/safeAutoMoves";
 import { anyDealCode, anyPicks } from "./arbitraries";
 import { stateOf } from "./fixtures";
+
+const full = (suit: string, upTo = 13) =>
+  "A23456789TJQK"
+    .slice(0, upTo)
+    .split("")
+    .map((rank) => `${rank}${suit}`)
+    .join(" ");
+
+/**
+ * Draw 3 with one recycle left: the stock turns TC, QC, JC. With KS still
+ * in the waste, the next pass groups KC KS TC, so TC comes up; taking KS
+ * first shifts the groups to KC TC QC and JC, and TC never comes up.
+ */
+function drawThreeEndgame(options: { stock: string; recycles: number }) {
+  return stateOf(
+    {
+      stock: options.stock,
+      waste: "KC KS",
+      FC: full("C", 9),
+      FD: full("D"),
+      FH: full("H"),
+      FS: full("S", 12),
+    },
+    {
+      rules: rules({
+        drawCount: 3,
+        recycleLimit: 1,
+        foundationToTableau: false,
+      }),
+      recycles: options.recycles,
+    },
+  );
+}
 
 describe("safeAutoMoves", () => {
   it("lists an ace from the waste or a column", () => {
@@ -38,6 +72,29 @@ describe("safeAutoMoves", () => {
     expect(safeAutoMoves(state)).toEqual([
       { type: "move", from: "T0", index: 0, to: "FH" },
     ]);
+  });
+
+  it("leaves out a draw-3 waste move that would shift the next pass", () => {
+    const state = drawThreeEndgame({ stock: "JC QC TC", recycles: 0 });
+    expect(legalMoves(state)).toContainEqual({
+      type: "move",
+      from: "waste",
+      index: 1,
+      to: "FS",
+    });
+    expect(safeAutoMoves(state)).toEqual([]);
+  });
+
+  it("lists a draw-3 waste move once no later pass can shift", () => {
+    const move = { type: "move", from: "waste", index: 1, to: "FS" };
+    // No recycle left.
+    expect(
+      safeAutoMoves(drawThreeEndgame({ stock: "JC QC TC", recycles: 1 })),
+    ).toEqual([move]);
+    // The stock is empty, so the next pass groups the same cards as before.
+    expect(safeAutoMoves(drawThreeEndgame({ stock: "", recycles: 0 }))).toEqual(
+      [move],
+    );
   });
 
   it("leaves out a two whose ace is still out and an ace under another card", () => {
