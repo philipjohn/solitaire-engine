@@ -38,7 +38,11 @@ export function parseCardCode(text: string): Card | undefined {
 }
 
 export function colour(card: Card): Colour {
-  return card.suit === "H" || card.suit === "D" ? "red" : "black";
+  return suitColour(card.suit);
+}
+
+export function suitColour(suit: Suit): Colour {
+  return suit === "H" || suit === "D" ? "red" : "black";
 }
 
 /** The 52 distinct cards, suit by suit (`CDHS`), each from ace to king. */

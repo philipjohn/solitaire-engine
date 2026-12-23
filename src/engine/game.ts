@@ -1,0 +1,116 @@
+import { apply, type RejectReason } from "./apply";
+import { parseDealCode } from "./dealCode";
+import { type Rules, rules as withDefaults } from "./rules";
+import { dealCodeFromSeed } from "./seed";
+import { initialState, type State } from "./state";
+import type { Move } from "./moves";
+
+/**
+ * A deal, its rules and the moves played so far, with the state they lead
+ * to. Plain, readonly and JSON-safe: functions such as `play` and `undo`
+ * return a new game and never change the one they are given.
+ */
+export interface Game {
+  readonly rules: Rules;
+  /** The deal code. A game made from a seed keeps only the code. */
+  readonly deal: string;
+  /** Every move played, in order, recycles included. */
+  readonly moves: readonly Move[];
+  /** The current state, after all of `moves`. */
+  readonly state: State;
+  /**
+   * The state before each move: `history[i]` is the state `moves[i]` was
+   * played from, so undo restores it exactly.
+   */
+  readonly history: readonly State[];
+}
+
+/** How to start a game: from a deal code or from a seed, never both. */
+export type GameOptions =
+  | {
+      readonly deal: string;
+      readonly seed?: never;
+      readonly rules?: Partial<Rules>;
+    }
+  | {
+      readonly seed: number;
+      readonly deal?: never;
+      readonly rules?: Partial<Rules>;
+    };
+
+/**
+ * Starts a game. Rules not given take their defaults. Throws a `TypeError`
+ * if the options give both a deal code and a seed, or neither, and a
+ * `RangeError` for an invalid deal code, seed or rules.
+ */
+export function createGame(options: GameOptions): Game {
+  // Checked at run time too: options can come from outside TypeScript.
+  const { deal: given, seed } = options;
+  if ((given === undefined) === (seed === undefined)) {
+    throw new TypeError("A game needs either a deal code or a seed, not both");
+  }
+  const deal = seed === undefined ? given : dealCodeFromSeed(seed);
+  const parsed = parseDealCode(deal);
+  if (!parsed.ok) {
+    throw new RangeError(`Invalid deal code: ${JSON.stringify(parsed.error)}`);
+  }
+  const gameRules = withDefaults(options.rules);
+  return {
+    rules: gameRules,
+    deal,
+    moves: [],
+    state: initialState(parsed.deck, gameRules),
+    history: [],
+  };
+}
+
+export type PlayResult =
+  | { readonly ok: true; readonly game: Game }
+  | { readonly ok: false; readonly reason: RejectReason };
+
+/**
+ * Plays a move if it is legal, returning the game with the move recorded,
+ * or rejects it with `apply`'s reason. Being won or stuck blocks nothing.
+ */
+export function play(game: Game, move: Move): PlayResult {
+  const result = apply(game.state, move);
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    game: {
+      ...game,
+      moves: [...game.moves, copyOf(move)],
+      state: result.state,
+      history: [...game.history, game.state],
+    },
+  };
+}
+
+/** Whether any move has been played that `undo` can take back. */
+export function canUndo(game: Game): boolean {
+  return game.moves.length > 0;
+}
+
+/**
+ * Takes back the last move, restoring the state before it exactly: undoing
+ * a recycle gives its pass back, and undoing the winning move reopens the
+ * game. At the start of the game there is nothing to undo, and the game is
+ * returned as it is. There is no redo.
+ */
+export function undo(game: Game): Game {
+  const previous = game.history[game.history.length - 1];
+  if (previous === undefined) return game;
+  return {
+    ...game,
+    moves: game.moves.slice(0, -1),
+    state: previous,
+    history: game.history.slice(0, -1),
+  };
+}
+
+/** The move as plain data, so a caller's object can't change the record. */
+function copyOf(move: Move): Move {
+  return move.type === "move"
+    ? { type: "move", from: move.from, index: move.index, to: move.to }
+    : { type: move.type };
+}
