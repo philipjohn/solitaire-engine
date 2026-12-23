@@ -91,13 +91,15 @@ export type PlayResult =
  * or rejects it with `apply`'s reason. Being won or stuck blocks nothing.
  */
 export function play(game: Game, move: Move): PlayResult {
-  const result = apply(game.state, move);
+  // Copied first and the copy applied, so the record is the move applied.
+  const record = copyOf(move);
+  const result = apply(game.state, record);
   if (!result.ok) return result;
   return {
     ok: true,
     game: {
       ...game,
-      moves: [...game.moves, copyOf(move)],
+      moves: [...game.moves, record],
       state: result.state,
       history: [...game.history, game.state],
     },
@@ -128,7 +130,10 @@ export function undo(game: Game): Game {
 
 /** The move as plain data, so a caller's object can't change the record. */
 function copyOf(move: Move): Move {
-  return move.type === "move"
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- moves can come from outside TypeScript, such as a save
+  if (typeof move !== "object" || move === null) return move;
+  const type = move.type;
+  return type === "move"
     ? { type: "move", from: move.from, index: move.index, to: move.to }
-    : { type: move.type };
+    : { type };
 }

@@ -138,6 +138,32 @@ describe("play", () => {
     expect(start.moves).toEqual([]);
   });
 
+  it("records exactly the move it applied", () => {
+    // A move from outside TypeScript whose fields change each time they are read.
+    let reads = 0;
+    const shifty = {
+      get type() {
+        reads++;
+        return reads === 1 ? "draw" : "recycle";
+      },
+    } as unknown as Move;
+    const game = played(createGame({ deal: ORDERED }), shifty);
+    expect(game.moves).toEqual([{ type: "draw" }]);
+    expect(game.state).toEqual(
+      played(createGame({ deal: ORDERED }), { type: "draw" }).state,
+    );
+  });
+
+  it("rejects a move that isn't an object as malformed", () => {
+    const game = createGame({ deal: ORDERED });
+    for (const bad of [null, undefined, 5]) {
+      expect(play(game, bad as unknown as Move)).toEqual({
+        ok: false,
+        reason: "malformed-move",
+      });
+    }
+  });
+
   it("rejects an illegal move with apply's reason", () => {
     const game = createGame({ deal: ORDERED });
     expect(play(game, { type: "recycle" })).toEqual({
