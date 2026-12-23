@@ -1,14 +1,18 @@
 import { apply, type RejectReason } from "./apply";
 import { parseDealCode } from "./dealCode";
-import { type Rules, rules as withDefaults } from "./rules";
+import type { Move } from "./moves";
+import { type Rules, rules } from "./rules";
 import { dealCodeFromSeed } from "./seed";
 import { initialState, type State } from "./state";
-import type { Move } from "./moves";
 
 /**
  * A deal, its rules and the moves played so far, with the state they lead
  * to. Plain, readonly and JSON-safe: functions such as `play` and `undo`
  * return a new game and never change the one they are given.
+ *
+ * `state` and `history` follow from the deal, rules and moves; they are kept
+ * so that undo is exact and cheap. A game is not a save: per ADR 0001, a
+ * save holds only the rules, deal code and moves, and is replayed on load.
  */
 export interface Game {
   readonly rules: Rules;
@@ -45,16 +49,18 @@ export type GameOptions =
  */
 export function createGame(options: GameOptions): Game {
   // Checked at run time too: options can come from outside TypeScript.
-  const { deal: given, seed } = options;
-  if ((given === undefined) === (seed === undefined)) {
-    throw new TypeError("A game needs either a deal code or a seed, not both");
+  const { deal: dealCode, seed } = options;
+  if ((dealCode === undefined) === (seed === undefined)) {
+    throw new TypeError("A game needs a deal code or a seed: one, not both");
   }
-  const deal = seed === undefined ? given : dealCodeFromSeed(seed);
+  const deal = seed === undefined ? dealCode : dealCodeFromSeed(seed);
   const parsed = parseDealCode(deal);
   if (!parsed.ok) {
-    throw new RangeError(`Invalid deal code: ${JSON.stringify(parsed.error)}`);
+    throw new RangeError(
+      `The deal code is invalid (${parsed.error.kind}), got ${deal}`,
+    );
   }
-  const gameRules = withDefaults(options.rules);
+  const gameRules = rules(options.rules);
   return {
     rules: gameRules,
     deal,
@@ -88,7 +94,7 @@ export function play(game: Game, move: Move): PlayResult {
 
 /** Whether any move has been played that `undo` can take back. */
 export function canUndo(game: Game): boolean {
-  return game.moves.length > 0;
+  return game.history.length > 0;
 }
 
 /**

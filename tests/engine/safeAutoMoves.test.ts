@@ -4,6 +4,7 @@ import { createGame, play } from "@/engine/game";
 import { legalMoves } from "@/engine/legalMoves";
 import { isFoundationId } from "@/engine/piles";
 import { safeAutoMoves } from "@/engine/safeAutoMoves";
+import { anyDealCode, anyPicks } from "./arbitraries";
 import { stateOf } from "./fixtures";
 
 describe("safeAutoMoves", () => {
@@ -45,25 +46,19 @@ describe("safeAutoMoves", () => {
 
   it("lists only legal moves to a foundation", async () => {
     await fc.assert(
-      fc.property(
-        fc.nat({ max: 0xffffffff }),
-        fc.array(fc.nat(), { maxLength: 200, size: "max" }),
-        (seed, picks) => {
-          let game = createGame({ seed });
-          for (const pick of picks) {
-            const legal = legalMoves(game.state);
-            for (const move of safeAutoMoves(game.state)) {
-              expect(legal, String(seed)).toContainEqual(move);
-              expect(move.type === "move" && isFoundationId(move.to)).toBe(
-                true,
-              );
-            }
-            const result = play(game, legal[pick % legal.length]!);
-            if (!result.ok) throw new Error(result.reason);
-            game = result.game;
+      fc.property(anyDealCode, anyPicks, (deal, picks) => {
+        let game = createGame({ deal });
+        for (const pick of picks) {
+          const legal = legalMoves(game.state);
+          for (const move of safeAutoMoves(game.state)) {
+            expect(legal, deal).toContainEqual(move);
+            expect(move.type === "move" && isFoundationId(move.to)).toBe(true);
           }
-        },
-      ),
+          const result = play(game, legal[pick % legal.length]!);
+          if (!result.ok) throw new Error(result.reason);
+          game = result.game;
+        }
+      }),
       { numRuns: 50 },
     );
   });

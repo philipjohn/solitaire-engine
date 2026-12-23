@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 import { cardCode, fullDeck } from "@/engine/cards";
-import { serialiseDealCode } from "@/engine/dealCode";
 import { canUndo, createGame, type Game, play, undo } from "@/engine/game";
 import { legalMoves } from "@/engine/legalMoves";
 import type { Move } from "@/engine/moves";
+import { FOUNDATION_IDS, type FoundationId, TABLEAU_IDS } from "@/engine/piles";
 import { rules } from "@/engine/rules";
 import { dealCodeFromSeed } from "@/engine/seed";
 import { initialState } from "@/engine/state";
-import { FOUNDATION_IDS, type FoundationId, TABLEAU_IDS } from "@/engine/piles";
 import { status } from "@/engine/status";
+import { anyDealCode, anyPicks, anyRules } from "./arbitraries";
 import { dealCodeOf, ORDERED, parseOk } from "./fixtures";
 
 describe("createGame", () => {
@@ -180,16 +180,6 @@ describe("undo after a win", () => {
 });
 
 describe("undo properties", () => {
-  const anyDealCode = fc
-    .shuffledSubarray([...fullDeck()], { minLength: 52, maxLength: 52 })
-    .map(serialiseDealCode);
-  const anyRules = fc.record({
-    drawCount: fc.constantFrom(1 as const, 3 as const),
-    recycleLimit: fc.option(fc.nat({ max: 3 })),
-    foundationToTableau: fc.boolean(),
-  });
-  const anyPicks = fc.array(fc.nat(), { maxLength: 300, size: "max" });
-
   /** The games reached by playing each pick's choice of the legal moves. */
   function gamesFrom(start: Game, picks: readonly number[]): Game[] {
     const games = [start];
