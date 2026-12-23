@@ -2,33 +2,13 @@ import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 import { apply } from "@/engine/apply";
 import { cardCode, fullDeck } from "@/engine/cards";
-import { serialiseDealCode } from "@/engine/dealCode";
 import { legalMoves } from "@/engine/legalMoves";
 import type { Move } from "@/engine/moves";
 import { FOUNDATION_IDS, FOUNDATION_SUIT, PILE_IDS } from "@/engine/piles";
-import { type Rules, rules } from "@/engine/rules";
+import type { Rules } from "@/engine/rules";
 import { initialState, type State } from "@/engine/state";
+import { anyDealCode, anyPicks, anyRules } from "./arbitraries";
 import { parseOk } from "./fixtures";
-
-// Deal codes rather than decks, so a failure prints the deal code.
-const anyDealCode = fc
-  .shuffledSubarray([...fullDeck()], { minLength: 52, maxLength: 52 })
-  .map(serialiseDealCode);
-
-const anyRules = fc
-  .record({
-    drawCount: fc.constantFrom(1 as const, 3 as const),
-    recycleLimit: fc.option(fc.nat({ max: 3 })),
-    foundationToTableau: fc.boolean(),
-  })
-  .map(rules);
-
-/**
- * Picks used to choose each move from the legal moves, by position. Sized
- * "max" so games run long enough to reach foundations and recycles, rather
- * than fast-check's usual handful of elements.
- */
-const anyPicks = fc.array(fc.nat(), { maxLength: 300, size: "max" });
 
 /**
  * Plays a game from the deal code, each pick choosing one of the legal

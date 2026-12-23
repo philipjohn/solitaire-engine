@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rules } from "@/engine/rules";
+import { type Rules, rules } from "@/engine/rules";
 
 describe("rules", () => {
   it("defaults to draw 1, unlimited recycles and foundation→tableau allowed", () => {
@@ -21,6 +21,39 @@ describe("rules", () => {
       recycleLimit: 2,
       foundationToTableau: false,
     });
+  });
+
+  it("keeps only the three rule options, so the result stays JSON-safe", () => {
+    const extra = { drawCount: 3 as const, metadata: BigInt(1) };
+    const result = rules(extra);
+    expect(result).toEqual({
+      drawCount: 3,
+      recycleLimit: null,
+      foundationToTableau: true,
+    });
+    expect(() => JSON.stringify(result)).not.toThrow();
+  });
+
+  it("reads only the three rule options", () => {
+    const overrides = {
+      drawCount: 3 as const,
+      get unrelated(): never {
+        throw new Error("read an option that isn't a rule");
+      },
+    };
+    expect(rules(overrides).drawCount).toBe(3);
+  });
+
+  it("keeps a recycle limit of 0 or null as given", () => {
+    expect(rules({ recycleLimit: 0 }).recycleLimit).toBe(0);
+    expect(rules({ recycleLimit: null }).recycleLimit).toBeNull();
+  });
+
+  it("refuses overrides that aren't an object", () => {
+    // Casts because callers outside TypeScript, such as a save, can send these.
+    for (const bad of [false, null, 3, "draw 3", []]) {
+      expect(() => rules(bad as unknown as Partial<Rules>)).toThrow(RangeError);
+    }
   });
 
   it("refuses a draw count other than 1 or 3", () => {

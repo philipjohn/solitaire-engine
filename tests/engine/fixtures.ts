@@ -57,3 +57,23 @@ export function stateOf(
     recycles: options.recycles ?? 0,
   };
 }
+
+/**
+ * A hand-built deal code. `columns` gives T0…T6 as card codes bottom to top
+ * (T0 one card, T6 seven); `stock` gives the other 24 in the order a draw 1
+ * turns them, top card first.
+ */
+export function dealCodeOf(columns: readonly string[], stock: string): string {
+  const split = (text: string) => text.split(" ").filter((c) => c !== "");
+  const deck: string[] = [];
+  columns.forEach((column, col) => {
+    split(column).forEach((code, row) => {
+      // Row r deals to columns r…6 and starts at position 7r - r(r-1)/2.
+      deck[7 * row - (row * (row - 1)) / 2 + col - row] = code;
+    });
+  });
+  deck.push(...split(stock));
+  const code = deck.join("");
+  parseOk(code);
+  return code;
+}
