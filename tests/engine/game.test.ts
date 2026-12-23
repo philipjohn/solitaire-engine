@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as fc from "fast-check";
 import { cardCode, fullDeck } from "@/engine/cards";
+import { parseDealCode } from "@/engine/dealCode";
 import { canUndo, createGame, type Game, play, undo } from "@/engine/game";
 import { legalMoves } from "@/engine/legalMoves";
 import type { Move } from "@/engine/moves";
@@ -44,6 +45,31 @@ describe("createGame", () => {
     );
     expect(() => createGame({ deal: 5 as unknown as string })).toThrow(
       RangeError,
+    );
+  });
+
+  it("rejects any invalid deal code with a RangeError, and nothing else", async () => {
+    // Arbitrary text, and valid codes with one character changed.
+    const anyText = fc.oneof(
+      fc.string({ maxLength: 120 }),
+      fc
+        .tuple(anyDealCode, fc.nat({ max: 103 }), fc.string({ maxLength: 2 }))
+        .map(
+          ([code, at, text]) => code.slice(0, at) + text + code.slice(at + 1),
+        ),
+    );
+    await fc.assert(
+      fc.property(anyText, (deal) => {
+        const valid = parseDealCode(deal).ok;
+        try {
+          createGame({ deal });
+        } catch (error) {
+          expect(valid, deal).toBe(false);
+          expect(error, deal).toBeInstanceOf(RangeError);
+          return;
+        }
+        expect(valid, deal).toBe(true);
+      }),
     );
   });
 
