@@ -34,13 +34,12 @@ export function rules(overrides: Partial<Rules> = {}): Rules {
   if (Array.isArray(overrides)) {
     throw new RangeError("Rules must be an object, got an array");
   }
-  const given = { ...DEFAULT_RULES, ...overrides };
-  // Only the three options, so no extra property can make the rules unsafe
-  // for JSON.
+  // Only the three options are read, and only those given replace the
+  // defaults, so no other property can run or end up in the rules.
   const result: Rules = {
-    drawCount: given.drawCount,
-    recycleLimit: given.recycleLimit,
-    foundationToTableau: given.foundationToTableau,
+    drawCount: option(overrides, "drawCount"),
+    recycleLimit: option(overrides, "recycleLimit"),
+    foundationToTableau: option(overrides, "foundationToTableau"),
   };
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- rules can come from outside TypeScript, such as a save
   if (result.drawCount !== 1 && result.drawCount !== 3) {
@@ -60,4 +59,14 @@ export function rules(overrides: Partial<Rules> = {}): Rules {
     );
   }
   return result;
+}
+
+/** The option as given, even `null` or `undefined`, or else its default. */
+function option<K extends keyof Rules>(
+  overrides: Partial<Rules>,
+  key: K,
+): Rules[K] {
+  return Object.prototype.hasOwnProperty.call(overrides, key)
+    ? (overrides[key] as Rules[K])
+    : DEFAULT_RULES[key];
 }

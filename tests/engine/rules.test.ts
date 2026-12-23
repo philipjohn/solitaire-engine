@@ -34,6 +34,21 @@ describe("rules", () => {
     expect(() => JSON.stringify(result)).not.toThrow();
   });
 
+  it("reads only the three rule options", () => {
+    const overrides = {
+      drawCount: 3 as const,
+      get unrelated(): never {
+        throw new Error("read an option that isn't a rule");
+      },
+    };
+    expect(rules(overrides).drawCount).toBe(3);
+  });
+
+  it("keeps a recycle limit of 0 or null as given", () => {
+    expect(rules({ recycleLimit: 0 }).recycleLimit).toBe(0);
+    expect(rules({ recycleLimit: null }).recycleLimit).toBeNull();
+  });
+
   it("refuses overrides that aren't an object", () => {
     // Casts because callers outside TypeScript, such as a save, can send these.
     for (const bad of [false, null, 3, "draw 3", []]) {
