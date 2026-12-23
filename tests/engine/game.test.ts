@@ -73,6 +73,33 @@ describe("createGame", () => {
     );
   });
 
+  it("rejects values that can't even be printed with a RangeError", () => {
+    // An object with no prototype makes String() throw a TypeError.
+    const bare = Object.create(null) as unknown;
+    expect(() => createGame({ deal: bare as string })).toThrow(RangeError);
+    expect(() => createGame({ seed: bare as number })).toThrow(RangeError);
+    expect(() =>
+      createGame({ deal: ORDERED, rules: { drawCount: bare as 1 } }),
+    ).toThrow(RangeError);
+    expect(() =>
+      createGame({ deal: ORDERED, rules: { recycleLimit: bare as number } }),
+    ).toThrow(RangeError);
+    expect(() =>
+      createGame({
+        deal: ORDERED,
+        rules: { foundationToTableau: bare as boolean },
+      }),
+    ).toThrow(RangeError);
+  });
+
+  it("rejects options that aren't an object with a TypeError", () => {
+    for (const bad of [null, undefined, "AC2C", 5]) {
+      expect(() => createGame(bad as unknown as { deal: string })).toThrow(
+        /needs a deal code or a seed/,
+      );
+    }
+  });
+
   it("rejects invalid rules", () => {
     expect(() =>
       createGame({ deal: ORDERED, rules: { drawCount: 2 as 1 } }),

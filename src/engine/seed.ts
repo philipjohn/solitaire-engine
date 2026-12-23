@@ -1,5 +1,6 @@
 import { fullDeck } from "./cards";
 import { serialiseDealCode } from "./dealCode";
+import { describe } from "./describe";
 
 /**
  * Generates a deal code from a seed, a uint32 (an integer from 0 to
@@ -10,7 +11,7 @@ import { serialiseDealCode } from "./dealCode";
  */
 export function dealCodeFromSeed(seed: number): string {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
-    throw new RangeError(`A seed must be a uint32, got ${String(seed)}`);
+    throw new RangeError(`A seed must be a uint32, got ${describe(seed)}`);
   }
   const random = mulberry32(seed);
   // Draw the cards one at a time, each uniformly from those left, so every

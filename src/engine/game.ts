@@ -1,5 +1,6 @@
 import { apply, type RejectReason } from "./apply";
 import { parseDealCode } from "./dealCode";
+import { describe } from "./describe";
 import type { Move } from "./moves";
 import { type Rules, rules } from "./rules";
 import { dealCodeFromSeed } from "./seed";
@@ -44,11 +45,18 @@ export type GameOptions =
 
 /**
  * Starts a game. Rules not given take their defaults. Throws a `TypeError`
- * if the options give both a deal code and a seed, or neither, and a
+ * if the options aren't an object or give both a deal code and a seed, or
+ * neither, and a
  * `RangeError` for an invalid deal code, seed or rules.
  */
 export function createGame(options: GameOptions): Game {
   // Checked at run time too: options can come from outside TypeScript.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- options can come from outside TypeScript, such as a save
+  if (typeof options !== "object" || options === null) {
+    throw new TypeError(
+      `A game needs a deal code or a seed, got ${describe(options)}`,
+    );
+  }
   const { deal: dealCode, seed } = options;
   if ((dealCode === undefined) === (seed === undefined)) {
     throw new TypeError("A game needs a deal code or a seed: one, not both");
@@ -56,7 +64,7 @@ export function createGame(options: GameOptions): Game {
   const deal = seed === undefined ? dealCode : dealCodeFromSeed(seed);
   // Checked because options can come from outside TypeScript, such as a save.
   if (typeof deal !== "string") {
-    throw new RangeError(`A deal code must be a string, got ${String(deal)}`);
+    throw new RangeError(`A deal code must be a string, got ${describe(deal)}`);
   }
   const parsed = parseDealCode(deal);
   if (!parsed.ok) {
