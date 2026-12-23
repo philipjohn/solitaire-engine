@@ -19,8 +19,9 @@ export interface Save {
 }
 
 /**
- * Why `load` rejected a save. A closed list, checked in this order, so the
- * first problem found is the one reported.
+ * Why `load` rejected a save. A closed list. Only the first problem found is
+ * reported, checking in this order: that the save is an object, its version,
+ * deal code and rules, that its moves are an array, then each move.
  */
 export type LoadError =
   /** Not an object, or its moves aren't an array. */
@@ -98,10 +99,10 @@ export function load(saved: Save): LoadResult {
 /** The rules if every option is given and valid, or else `undefined`. */
 function validRules(value: unknown): Rules | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const given = RULE_OPTIONS.every((key) =>
+  const allGiven = RULE_OPTIONS.every((key) =>
     Object.prototype.hasOwnProperty.call(value, key),
   );
-  if (!given) return undefined;
+  if (!allGiven) return undefined;
   try {
     return rules(value);
   } catch {
