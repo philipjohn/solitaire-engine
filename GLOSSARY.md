@@ -32,6 +32,8 @@
 
 **Game**: A deal, its rules, and the moves played so far. A game can be undone move by move, and saving and restoring it reproduces it exactly.
 
+**Save**: A game written as its rules, deal code and moves, with a format version. Loading a save replays the moves, checking each one again, and fails on the first illegal move. A save never holds a state or a state hash.
+
 **Hint**: The next move of a winning line the solver found from the current position. Like a solvability check, it can also come back unsolvable or unknown, and it never guesses.
 
 **Restart**: Starting a new game from the current game's deal code and rules.
