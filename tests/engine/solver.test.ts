@@ -171,13 +171,16 @@ describe("createSolver", () => {
 
 describe("hint", () => {
   it("gives the first move of a winning line on a solvable deal", () => {
-    const { state } = createGame({ deal: TRIVIAL });
-    const verdict = checkSolvable(state, 1000);
-    if (verdict.result !== "solved") throw new Error(verdict.result);
-    expect(hint(state, 1000)).toEqual({
-      result: "solved",
-      move: verdict.moves[0],
-    });
+    const game = createGame({ deal: TRIVIAL });
+    const given = hint(game.state, 1000);
+    if (given.result !== "solved" || given.move === null) {
+      throw new Error(given.result);
+    }
+    // Played, the move leaves a position that is still won in the end.
+    const after = replay(game, [given.move]);
+    const rest = checkSolvable(after.state, 1000);
+    if (rest.result !== "solved") throw new Error(rest.result);
+    expect(status(replay(after, rest.moves).state)).toBe("won");
   });
 
   it("finds a hand-built deal unsolvable, with no move", () => {

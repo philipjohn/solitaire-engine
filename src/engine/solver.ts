@@ -1,8 +1,8 @@
 import { apply } from "./apply";
 import { type Card, RANKS, SUITS } from "./cards";
 import { describe } from "./describe";
-import { legalMoves } from "./legalMoves";
 import { createGame } from "./game";
+import { legalMoves } from "./legalMoves";
 import type { Move } from "./moves";
 import { FOUNDATION_IDS, type Pile, TABLEAU_IDS } from "./piles";
 import { isProgressMove } from "./progress";
@@ -32,9 +32,9 @@ export type Verdict =
  */
 export interface Solver<V = Verdict> {
   /**
-   * Searches for up to `budget` more iterations (new positions reached) and
-   * returns the verdict: `unknown` while the search goes on, so `step` can
-   * be called again. Once the verdict is `solved` or `unsolvable`, every
+   * Searches for up to `budget` more iterations (as each solver counts
+   * them) and returns the verdict: `unknown` while the search goes on, so
+   * `step` can be called again. Once the verdict is anything else, every
    * later step returns it again. After `cancel`, every step returns
    * `unknown`. Throws a `RangeError` if the budget isn't a whole number ≥ 0.
    */
@@ -140,6 +140,7 @@ export function winnableDeal(
  *
  * Its iterations are those of the checks, plus one for each deal dealt
  * after the first, so every step makes progress.
+ *
  * Throws a `RangeError` for an invalid seed, rules or `budgetPerDeal`.
  */
 export function createWinnableDealSearch(
@@ -151,38 +152,33 @@ export function createWinnableDealSearch(
       `A budget per deal must be a whole number ≥ 1, got ${describe(budgetPerDeal)}`,
     );
   }
-  const deal = (seed: number) => {
-    const game =
-      rules === undefined ? createGame({ seed }) : createGame({ seed, rules });
+  const startCheck = (seed: number): DealCheck => {
+    const game = createGame({ seed, rules });
     return { seed, deal: game.deal, search: newSearch(game.state) };
   };
   let phase:
     | {
         readonly kind: "searching";
-        // The deal being checked, with its seed and the check so far.
-        current: { seed: number; deal: string; search: Search } | null;
+        /** The deal being checked; `null` once it is done with. */
+        current: DealCheck | null;
         nextSeed: number;
       }
     | { readonly kind: "done"; readonly verdict: WinnableDeal }
     | { readonly kind: "cancelled" } = {
     kind: "searching",
-    current: deal(options.seed),
+    current: startCheck(options.seed),
     nextSeed: (options.seed + 1) >>> 0,
   };
 
   return {
     step(budget) {
-      if (!Number.isInteger(budget) || budget < 0) {
-        throw new RangeError(
-          `A budget must be a whole number ≥ 0, got ${describe(budget)}`,
-        );
-      }
+      checkBudget(budget);
       if (phase.kind === "cancelled") return { result: "unknown" };
       if (phase.kind === "done") return phase.verdict;
       let left = budget;
       while (left > 0) {
         if (phase.current === null) {
-          phase.current = deal(phase.nextSeed);
+          phase.current = startCheck(phase.nextSeed);
           phase.nextSeed = (phase.nextSeed + 1) >>> 0;
           left--;
           continue;
@@ -217,6 +213,22 @@ export function createWinnableDealSearch(
   };
 }
 
+/** Throws a `RangeError` if a step's budget isn't a whole number ≥ 0. */
+function checkBudget(budget: number): void {
+  if (!Number.isInteger(budget) || budget < 0) {
+    throw new RangeError(
+      `A budget must be a whole number ≥ 0, got ${describe(budget)}`,
+    );
+  }
+}
+
+/** A deal being checked by a winnable deal search. */
+interface DealCheck {
+  readonly seed: number;
+  readonly deal: string;
+  readonly search: Search;
+}
+
 /** A position on the search path, with the moves still to try from it. */
 interface Frame {
   readonly state: State;
@@ -248,11 +260,7 @@ export function createSolver(start: State): Solver {
 
   return {
     step(budget) {
-      if (!Number.isInteger(budget) || budget < 0) {
-        throw new RangeError(
-          `A budget must be a whole number ≥ 0, got ${describe(budget)}`,
-        );
-      }
+      checkBudget(budget);
       if (phase.kind === "cancelled") return { result: "unknown" };
       if (phase.kind === "done") return phase.verdict;
       const verdict = searchFor(phase.search, budget);
