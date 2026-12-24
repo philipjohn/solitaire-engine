@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import { createGame, type Game, play } from "@/engine/game";
+import type { Move } from "@/engine/moves";
+import { checkSolvable, createSolver, type Verdict } from "@/engine/solver";
+import { status } from "@/engine/status";
+import { dealCodeOf } from "./fixtures";
+
+/**
+ * Every column, read from the top card down, is a run of one suit that goes
+ * straight up to its foundation; the stock then turns the rest in order.
+ */
+const TRIVIAL = dealCodeOf(
+  [
+    "5S",
+    "8D 7D",
+    "TC 9C 8C",
+    "4S 3S 2S AS",
+    "5H 4H 3H 2H AH",
+    "6D 5D 4D 3D 2D AD",
+    "7C 6C 5C 4C 3C 2C AC",
+  ],
+  "JC QC KC 9D TD JD QD KD 6H 7H 8H 9H TH JH QH KH 6S 7S 8S 9S TS JS QS KS",
+);
+
+/**
+ * No move but a draw or a recycle is ever legal: the aces and every black
+ * card that could go on a column's top card are face down, and the top
+ * cards are all red, so none goes on another.
+ */
+const UNSOLVABLE = dealCodeOf(
+  [
+    "2D",
+    "AD 2H",
+    "AH AC 3D",
+    "AS 2C 2S 3H",
+    "QC QS JC JS KD",
+    "3C 4C 5C 6C 7C KH",
+    "8C 9C 3S 4S 5S 6S QD",
+  ],
+  "7S 8S 9S TS KS TC KC 4D 5D 6D 7D 8D 9D TD JD 4H 5H 6H 7H 8H 9H TH JH QH",
+);
+
+/** Plays every move through `play`, failing on the first one it rejects. */
+function replay(game: Game, moves: readonly Move[]): Game {
+  return moves.reduce((current, move) => {
+    const result = play(current, move);
+    if (!result.ok) throw new Error(`Rejected ${JSON.stringify(move)}`);
+    return result.game;
+  }, game);
+}
+
+describe("checkSolvable", () => {
+  it("solves a trivially winnable deal with a line that wins", () => {
+    const game = createGame({ deal: TRIVIAL });
+    const verdict = checkSolvable(game.state, 1000);
+    if (verdict.result !== "solved") throw new Error(verdict.result);
+    expect(status(replay(game, verdict.moves).state)).toBe("won");
+  });
+
+  it.each([1, 3] as const)(
+    "finds a hand-built deal unsolvable in draw %i",
+    (drawCount) => {
+      const game = createGame({ deal: UNSOLVABLE, rules: { drawCount } });
+      expect(checkSolvable(game.state, 1000)).toEqual({ result: "unsolvable" });
+    },
+  );
+
+  it("returns unknown when the budget is too small", () => {
+    const game = createGame({ deal: TRIVIAL });
+    expect(checkSolvable(game.state, 1)).toEqual({ result: "unknown" });
+    expect(checkSolvable(game.state, 0)).toEqual({ result: "unknown" });
+    const stuck = createGame({ deal: UNSOLVABLE });
+    expect(checkSolvable(stuck.state, 1)).toEqual({ result: "unknown" });
+  });
+
+  it("solves a position that is already won with no moves", () => {
+    const game = createGame({ deal: TRIVIAL });
+    const verdict = checkSolvable(game.state, 1000);
+    if (verdict.result !== "solved") throw new Error(verdict.result);
+    const won = replay(game, verdict.moves);
+    expect(checkSolvable(won.state, 0)).toEqual({
+      result: "solved",
+      moves: [],
+    });
+  });
+
+  it.each([-1, 1.5, Number.NaN, Infinity])(
+    "rejects a budget of %d",
+    (budget) => {
+      const game = createGame({ deal: TRIVIAL });
+      expect(() => checkSolvable(game.state, budget)).toThrow(RangeError);
+    },
+  );
+
+  // Random seeds may come back unknown, so only their solved lines are
+  // checked, and "unsolvable" is never asserted for them.
+  it.each([
+    { drawCount: 1 },
+    { drawCount: 3 },
+    { drawCount: 1, recycleLimit: 2, foundationToTableau: false },
+  ] as const)(
+    "gives a winning line on random seeds whenever it solves one (%o)",
+    (rules) => {
+      let solved = 0;
+      for (let seed = 0; seed < 10; seed++) {
+        const game = createGame({ seed, rules });
+        const verdict = checkSolvable(game.state, 2000);
+        if (verdict.result !== "solved") continue;
+        solved++;
+        expect(status(replay(game, verdict.moves).state)).toBe("won");
+      }
+      // Otherwise the test checks nothing.
+      expect(solved).toBeGreaterThan(0);
+    },
+    60_000,
+  );
+});
+
+describe("createSolver", () => {
+  it("reaches the same verdict in steps as in one go", () => {
+    const { state } = createGame({ seed: 1 });
+    const whole = checkSolvable(state, 2000);
+    const solver = createSolver(state);
+    let verdict: Verdict = { result: "unknown" };
+    for (let i = 0; i < 20 && verdict.result === "unknown"; i++) {
+      verdict = solver.step(100);
+    }
+    expect(whole.result).toBe("solved");
+    expect(verdict).toEqual(whole);
+  });
+
+  it("keeps returning its verdict once it has one", () => {
+    const { state } = createGame({ deal: UNSOLVABLE });
+    const solver = createSolver(state);
+    expect(solver.step(1000)).toEqual({ result: "unsolvable" });
+    expect(solver.step(0)).toEqual({ result: "unsolvable" });
+  });
+
+  it("returns unknown after it is cancelled", () => {
+    const { state } = createGame({ deal: TRIVIAL });
+    const solver = createSolver(state);
+    expect(solver.step(1)).toEqual({ result: "unknown" });
+    solver.cancel();
+    expect(solver.step(1000)).toEqual({ result: "unknown" });
+  });
+
+  it("leaves no shared state when one solver is stepped, then cancelled", () => {
+    const { state } = createGame({ seed: 1 });
+    const alone = checkSolvable(state, 2000);
+    const first = createSolver(state);
+    const second = createSolver(state);
+    first.step(500);
+    second.step(300);
+    first.cancel();
+    let verdict = second.step(0);
+    for (let i = 0; i < 17 && verdict.result === "unknown"; i++) {
+      verdict = second.step(100);
+    }
+    expect(verdict).toEqual(alone);
+    expect(checkSolvable(state, 2000)).toEqual(alone);
+  });
+});
