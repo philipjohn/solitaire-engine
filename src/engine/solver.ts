@@ -170,8 +170,11 @@ export function createWinnableDealSearch(
       `The most seeds to try must be a whole number ≥ 1, got ${describe(maxSeeds)}`,
     );
   }
+  const first = createGame({ seed: options.seed, rules });
+  // The first game's own copy of the rules, checked and complete, so a
+  // caller changing their rules object can't change later deals.
   const startCheck = (seed: number): DealCheck => {
-    const game = createGame({ seed, rules });
+    const game = createGame({ seed, rules: first.rules });
     return { seed, deal: game.deal, search: newSearch(game.state) };
   };
   let phase:
@@ -186,7 +189,11 @@ export function createWinnableDealSearch(
     | { readonly kind: "done"; readonly verdict: WinnableDeal }
     | { readonly kind: "cancelled" } = {
     kind: "searching",
-    current: startCheck(options.seed),
+    current: {
+      seed: options.seed,
+      deal: first.deal,
+      search: newSearch(first.state),
+    },
     nextSeed: (options.seed + 1) >>> 0,
     seeds: 1,
   };

@@ -305,6 +305,18 @@ describe("winnableDeal", () => {
     });
   });
 
+  it("keeps the rules it started with if the caller changes them", () => {
+    // Under draw one, seed 1 is solved in 156 iterations; under draw three
+    // the first winnable seed within 200 is 2.
+    const rules: { drawCount: 1 | 3 } = { drawCount: 3 };
+    const options = { seed: 0xffffffff, rules, budgetPerDeal: 200 };
+    const search = createWinnableDealSearch(options);
+    expect(search.step(1)).toEqual({ result: "unknown" });
+    rules.drawCount = 1;
+    const found = search.step(10_000);
+    expect(found.result === "solved" && found.seed).toBe(2);
+  });
+
   it("returns unknown once cancelled, even after giving up", () => {
     const search = createWinnableDealSearch({
       seed: 0xffffffff,
