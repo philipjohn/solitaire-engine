@@ -2,9 +2,11 @@ import { apply } from "./apply";
 import { type Card, RANKS, SUITS } from "./cards";
 import { describe } from "./describe";
 import { legalMoves } from "./legalMoves";
+import { createGame } from "./game";
 import type { Move } from "./moves";
 import { FOUNDATION_IDS, type Pile, TABLEAU_IDS } from "./piles";
 import { isProgressMove } from "./progress";
+import type { Rules } from "./rules";
 import { safeAutoMoves } from "./safeAutoMoves";
 import type { State } from "./state";
 import { isWon } from "./status";
@@ -24,10 +26,11 @@ export type Verdict =
   | { readonly result: "unknown" };
 
 /**
- * One solvability check, run in steps. Everything it remembers belongs to it
- * alone, so solvers never share state, and `cancel` drops it all.
+ * One search, run in steps, that ends in a verdict `V` (a solvability
+ * check's `Verdict` unless said otherwise). Everything it remembers belongs
+ * to it alone, so solvers never share state, and `cancel` drops it all.
  */
-export interface Solver {
+export interface Solver<V = Verdict> {
   /**
    * Searches for up to `budget` more iterations (new positions reached) and
    * returns the verdict: `unknown` while the search goes on, so `step` can
@@ -35,7 +38,7 @@ export interface Solver {
    * later step returns it again. After `cancel`, every step returns
    * `unknown`. Throws a `RangeError` if the budget isn't a whole number ≥ 0.
    */
-  step(budget: number): Verdict;
+  step(budget: number): V;
   /** Stops the search for good and drops everything it remembers. */
   cancel(): void;
 }
@@ -46,6 +49,172 @@ export interface Solver {
  */
 export function checkSolvable(state: State, budget: number): Verdict {
   return createSolver(state).step(budget);
+}
+
+/**
+ * A hint's verdict on a position, from a solvability check of it:
+ *
+ * - `solved`: `move` is the first move of a winning line, or `null` if the
+ *   position is already won.
+ * - `unsolvable` and `unknown`: as for a solvability check. A hint never
+ *   guesses, so neither comes with a move.
+ */
+export type Hint =
+  | { readonly result: "solved"; readonly move: Move | null }
+  | { readonly result: "unsolvable" }
+  | { readonly result: "unknown" };
+
+/**
+ * A hint for a position within a budget of iterations, as for
+ * `checkSolvable`. The same as one `step` of a new hinter.
+ */
+export function hint(state: State, budget: number): Hint {
+  return createHinter(state).step(budget);
+}
+
+/**
+ * Starts a hint for the position, searching nothing yet: a solver whose
+ * verdict is a hint, stepped and cancelled as `createSolver`'s is.
+ */
+export function createHinter(start: State): Solver<Hint> {
+  const solver = createSolver(start);
+  return {
+    step(budget) {
+      const verdict = solver.step(budget);
+      return verdict.result === "solved"
+        ? { result: "solved", move: verdict.moves[0] ?? null }
+        : verdict;
+    },
+    cancel() {
+      solver.cancel();
+    },
+  };
+}
+
+/** How to look for a winnable deal. */
+export interface WinnableDealOptions {
+  /** The first seed to try, a uint32; later seeds count up from it. */
+  readonly seed: number;
+  /** The rules to deal and check under. Rules not given take defaults. */
+  readonly rules?: Partial<Rules>;
+  /**
+   * The most iterations spent checking one deal before moving on to the
+   * next seed: a whole number ≥ 1. Defaults to 2000.
+   */
+  readonly budgetPerDeal?: number;
+}
+
+/**
+ * A winnable deal search's verdict:
+ *
+ * - `solved`: `seed` gives the winnable deal `deal`, and `moves` is a
+ *   winning line from its start.
+ * - `unknown`: the budget ran out before a deal was found.
+ */
+export type WinnableDeal =
+  | {
+      readonly result: "solved";
+      readonly seed: number;
+      readonly deal: string;
+      readonly moves: readonly Move[];
+    }
+  | { readonly result: "unknown" };
+
+/**
+ * A winnable deal within a budget of iterations, from the options' seed.
+ * The same as one `step` of a new winnable deal search.
+ */
+export function winnableDeal(
+  options: WinnableDealOptions,
+  budget: number,
+): WinnableDeal {
+  return createWinnableDealSearch(options).step(budget);
+}
+
+/**
+ * Starts a search for a winnable deal, checking nothing yet. It tries
+ * seeds in turn from the options' seed, counting up and wrapping from
+ * 2³² − 1 to 0, and moves on from a seed once its deal is unsolvable or
+ * has used `budgetPerDeal` iterations without a verdict. So the same
+ * options always give the same winnable deal, whatever the steps.
+ *
+ * Its iterations are those of the checks, plus one for each deal dealt
+ * after the first, so every step makes progress.
+ * Throws a `RangeError` for an invalid seed, rules or `budgetPerDeal`.
+ */
+export function createWinnableDealSearch(
+  options: WinnableDealOptions,
+): Solver<WinnableDeal> {
+  const { rules, budgetPerDeal = 2000 } = options;
+  if (!Number.isInteger(budgetPerDeal) || budgetPerDeal < 1) {
+    throw new RangeError(
+      `A budget per deal must be a whole number ≥ 1, got ${describe(budgetPerDeal)}`,
+    );
+  }
+  const deal = (seed: number) => {
+    const game =
+      rules === undefined ? createGame({ seed }) : createGame({ seed, rules });
+    return { seed, deal: game.deal, search: newSearch(game.state) };
+  };
+  let phase:
+    | {
+        readonly kind: "searching";
+        // The deal being checked, with its seed and the check so far.
+        current: { seed: number; deal: string; search: Search } | null;
+        nextSeed: number;
+      }
+    | { readonly kind: "done"; readonly verdict: WinnableDeal }
+    | { readonly kind: "cancelled" } = {
+    kind: "searching",
+    current: deal(options.seed),
+    nextSeed: (options.seed + 1) >>> 0,
+  };
+
+  return {
+    step(budget) {
+      if (!Number.isInteger(budget) || budget < 0) {
+        throw new RangeError(
+          `A budget must be a whole number ≥ 0, got ${describe(budget)}`,
+        );
+      }
+      if (phase.kind === "cancelled") return { result: "unknown" };
+      if (phase.kind === "done") return phase.verdict;
+      let left = budget;
+      while (left > 0) {
+        if (phase.current === null) {
+          phase.current = deal(phase.nextSeed);
+          phase.nextSeed = (phase.nextSeed + 1) >>> 0;
+          left--;
+          continue;
+        }
+        const { seed, search } = phase.current;
+        const before = search.iterations;
+        // A fresh deal is never won, so its check has to search.
+        const verdict = searchFor(
+          search,
+          Math.min(left, budgetPerDeal - before),
+        );
+        left -= search.iterations - before;
+        if (verdict?.result === "solved") {
+          const found: WinnableDeal = {
+            result: "solved",
+            seed,
+            deal: phase.current.deal,
+            moves: verdict.moves,
+          };
+          phase = { kind: "done", verdict: found };
+          return found;
+        }
+        if (verdict !== undefined || search.iterations >= budgetPerDeal) {
+          phase.current = null;
+        }
+      }
+      return { result: "unknown" };
+    },
+    cancel() {
+      phase = { kind: "cancelled" };
+    },
+  };
 }
 
 /** A position on the search path, with the moves still to try from it. */
@@ -102,6 +271,8 @@ interface Search {
   readonly path: Frame[];
   /** Keys of every position reached. */
   readonly seen: Set<string>;
+  /** Iterations so far: new positions reached, the start not included. */
+  iterations: number;
 }
 
 /**
@@ -112,6 +283,7 @@ function newSearch(start: State): Search {
   return {
     path: [{ state: start, via: null, moves: movesToTry(start), next: 0 }],
     seen: new Set([keyOf(start)]),
+    iterations: 0,
   };
 }
 
@@ -119,12 +291,10 @@ function newSearch(start: State): Search {
  * Searches until it reaches `budget` new positions, returning `undefined`
  * if it has no verdict by then.
  */
-function searchFor(
-  { path, seen }: Search,
-  budget: number,
-): Verdict | undefined {
-  let iterations = 0;
-  while (iterations < budget) {
+function searchFor(search: Search, budget: number): Verdict | undefined {
+  const { path, seen } = search;
+  const stop = search.iterations + budget;
+  while (search.iterations < stop) {
     const frame = path[path.length - 1];
     if (frame === undefined) return { result: "unsolvable" };
     const move = frame.moves[frame.next++];
@@ -138,7 +308,7 @@ function searchFor(
     const key = keyOf(state);
     if (seen.has(key)) continue;
     seen.add(key);
-    iterations++;
+    search.iterations++;
     if (isWon(state)) {
       const line = path.flatMap((f) => (f.via === null ? [] : [f.via]));
       return { result: "solved", moves: [...line, move] };
