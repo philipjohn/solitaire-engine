@@ -104,6 +104,10 @@ interface Search {
   readonly seen: Set<string>;
 }
 
+/**
+ * A search that starts at the position, with nothing searched yet: the
+ * start is on the path, with its moves to try, and is already seen.
+ */
 function newSearch(start: State): Search {
   return {
     path: [{ state: start, via: null, moves: movesToTry(start), next: 0 }],
@@ -190,6 +194,7 @@ function keyOf(state: State): string {
   ].join("|");
 }
 
+/** A pile's part of the key: its face-down count, then its cards. */
 function pileKey(pile: Pile): string {
   return countKey(pile.faceDown) + cardsKey(pile.cards);
 }
