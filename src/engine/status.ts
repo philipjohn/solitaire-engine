@@ -16,12 +16,15 @@ import type { State } from "./state";
 export type Status = "playing" | "won" | "stuck";
 
 export function status(state: State): Status {
-  if (
-    FOUNDATION_IDS.every((id) => state.piles[id].cards.length === RANKS.length)
-  ) {
-    return "won";
-  }
+  if (isWon(state)) return "won";
   return isStuck(state) ? "stuck" : "playing";
+}
+
+/** Whether every foundation holds its 13 cards. */
+export function isWon(state: State): boolean {
+  return FOUNDATION_IDS.every(
+    (id) => state.piles[id].cards.length === RANKS.length,
+  );
 }
 
 /**

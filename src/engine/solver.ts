@@ -7,6 +7,7 @@ import { FOUNDATION_IDS, type Pile, TABLEAU_IDS } from "./piles";
 import { isProgressMove } from "./progress";
 import { safeAutoMoves } from "./safeAutoMoves";
 import type { State } from "./state";
+import { isWon } from "./status";
 
 /**
  * A solvability check's verdict on a position:
@@ -28,7 +29,7 @@ export type Verdict =
  */
 export interface Solver {
   /**
-   * Searches for up to `budget` more iterations (positions expanded) and
+   * Searches for up to `budget` more iterations (new positions reached) and
    * returns the verdict: `unknown` while the search goes on, so `step` can
    * be called again. Once the verdict is `solved` or `unsolvable`, every
    * later step returns it again. After `cancel`, every step returns
@@ -40,15 +41,12 @@ export interface Solver {
 }
 
 /**
- * The verdict on a position within a budget of iterations (positions
- * expanded, never time). The same as one `step` of a new solver.
+ * The verdict on a position within a budget of iterations (new positions
+ * reached, never time). The same as one `step` of a new solver.
  */
 export function checkSolvable(state: State, budget: number): Verdict {
   return createSolver(state).step(budget);
 }
-
-const UNKNOWN: Verdict = { result: "unknown" };
-const UNSOLVABLE: Verdict = { result: "unsolvable" };
 
 /** A position on the search path, with the moves still to try from it. */
 interface Frame {
@@ -70,47 +68,14 @@ interface Frame {
  * moves are tried first, then draws and recycles, then the rest.
  */
 export function createSolver(start: State): Solver {
-  let verdict: Verdict | undefined;
-  let cancelled = false;
-  // Keys of every position reached, kept per solver (never shared).
-  let seen: Set<string> | undefined = new Set([keyOf(start)]);
-  let stack: Frame[] | undefined = [];
-  if (isWon(start)) {
-    verdict = { result: "solved", moves: [] };
-  } else {
-    stack.push({ state: start, via: null, moves: movesToTry(start), next: 0 });
-  }
-
-  function release(): void {
-    seen = undefined;
-    stack = undefined;
-  }
-
-  function search(budget: number, path: Frame[], visited: Set<string>) {
-    let iterations = 0;
-    while (iterations < budget) {
-      const frame = path[path.length - 1];
-      if (frame === undefined) return UNSOLVABLE;
-      const move = frame.moves[frame.next++];
-      if (move === undefined) {
-        path.pop();
-        continue;
-      }
-      const result = apply(frame.state, move);
-      if (!result.ok) continue;
-      const state = result.state;
-      const key = keyOf(state);
-      if (visited.has(key)) continue;
-      visited.add(key);
-      iterations++;
-      if (isWon(state)) {
-        const moves = path.flatMap((f) => (f.via === null ? [] : [f.via]));
-        return { result: "solved" as const, moves: [...moves, move] };
-      }
-      path.push({ state, via: move, moves: movesToTry(state), next: 0 });
-    }
-    return undefined;
-  }
+  // The search while it goes on, then its verdict. Each solver has its own,
+  // so nothing is shared, and a verdict or a cancel drops the search.
+  let phase:
+    | { readonly kind: "searching"; readonly search: Search }
+    | { readonly kind: "done"; readonly verdict: Verdict }
+    | { readonly kind: "cancelled" } = isWon(start)
+    ? { kind: "done", verdict: { result: "solved", moves: [] } }
+    : { kind: "searching", search: newSearch(start) };
 
   return {
     step(budget) {
@@ -119,20 +84,64 @@ export function createSolver(start: State): Solver {
           `A budget must be a whole number ≥ 0, got ${describe(budget)}`,
         );
       }
-      if (cancelled) return UNKNOWN;
-      if (verdict !== undefined) return verdict;
-      if (stack === undefined || seen === undefined) return UNKNOWN;
-      verdict = search(budget, stack, seen);
-      if (verdict === undefined) return UNKNOWN;
-      release();
+      if (phase.kind === "cancelled") return { result: "unknown" };
+      if (phase.kind === "done") return phase.verdict;
+      const verdict = searchFor(phase.search, budget);
+      if (verdict === undefined) return { result: "unknown" };
+      phase = { kind: "done", verdict };
       return verdict;
     },
     cancel() {
-      cancelled = true;
-      verdict = undefined;
-      release();
+      phase = { kind: "cancelled" };
     },
   };
+}
+
+interface Search {
+  /** The search path, from the start position to the one being searched. */
+  readonly path: Frame[];
+  /** Keys of every position reached. */
+  readonly seen: Set<string>;
+}
+
+function newSearch(start: State): Search {
+  return {
+    path: [{ state: start, via: null, moves: movesToTry(start), next: 0 }],
+    seen: new Set([keyOf(start)]),
+  };
+}
+
+/**
+ * Searches until it reaches `budget` new positions, returning `undefined`
+ * if it has no verdict by then.
+ */
+function searchFor(
+  { path, seen }: Search,
+  budget: number,
+): Verdict | undefined {
+  let iterations = 0;
+  while (iterations < budget) {
+    const frame = path[path.length - 1];
+    if (frame === undefined) return { result: "unsolvable" };
+    const move = frame.moves[frame.next++];
+    if (move === undefined) {
+      path.pop();
+      continue;
+    }
+    const result = apply(frame.state, move);
+    if (!result.ok) continue;
+    const state = result.state;
+    const key = keyOf(state);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    iterations++;
+    if (isWon(state)) {
+      const line = path.flatMap((f) => (f.via === null ? [] : [f.via]));
+      return { result: "solved", moves: [...line, move] };
+    }
+    path.push({ state, via: move, moves: movesToTry(state), next: 0 });
+  }
+  return undefined;
 }
 
 /** The moves the search tries from a position, best first. */
@@ -140,14 +149,14 @@ function movesToTry(state: State): Move[] {
   const safe = safeAutoMoves(state)[0];
   if (safe !== undefined) return [safe];
   const progress: Move[] = [];
-  const turns: Move[] = [];
+  const drawsAndRecycles: Move[] = [];
   const rest: Move[] = [];
   for (const move of legalMoves(state)) {
-    if (move.type !== "move") turns.push(move);
+    if (move.type !== "move") drawsAndRecycles.push(move);
     else if (isProgressMove(state, move)) progress.push(move);
     else if (!isKingShuffle(state, move)) rest.push(move);
   }
-  return [...progress, ...turns, ...rest];
+  return [...progress, ...drawsAndRecycles, ...rest];
 }
 
 /** A king with nothing under it moving to another empty column. */
@@ -160,12 +169,6 @@ function isKingShuffle(state: State, move: Move): boolean {
   );
 }
 
-function isWon(state: State): boolean {
-  return FOUNDATION_IDS.every(
-    (id) => state.piles[id].cards.length === RANKS.length,
-  );
-}
-
 /**
  * A compact key that is the same for positions with the same future: the
  * columns are sorted, since which column holds what can't change the
@@ -175,7 +178,7 @@ function keyOf(state: State): string {
   const { piles, rules } = state;
   const columns = TABLEAU_IDS.map((id) => pileKey(piles[id])).sort();
   const foundations = FOUNDATION_IDS.map((id) =>
-    String.fromCharCode(48 + piles[id].cards.length),
+    countKey(piles[id].cards.length),
   ).join("");
   const recycles = rules.recycleLimit === null ? "" : String(state.recycles);
   return [
@@ -188,10 +191,18 @@ function keyOf(state: State): string {
 }
 
 function pileKey(pile: Pile): string {
-  return String.fromCharCode(48 + pile.faceDown) + cardsKey(pile.cards);
+  return countKey(pile.faceDown) + cardsKey(pile.cards);
 }
 
-/** One character per card. */
+/** A count up to 13 as one character, from "0". */
+function countKey(count: number): string {
+  return String.fromCharCode(48 + count);
+}
+
+/**
+ * One character per card, from "A" on: shorter than card codes, since the
+ * key is built for every position reached.
+ */
 function cardsKey(cards: readonly Card[]): string {
   let key = "";
   for (const card of cards) {
