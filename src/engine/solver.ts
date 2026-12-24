@@ -99,17 +99,27 @@ export interface WinnableDealOptions {
   readonly rules?: Partial<Rules>;
   /**
    * The most iterations spent checking one deal before moving on to the
-   * next seed: a whole number ≥ 1. Defaults to 2000.
+   * next seed: a whole number ≥ 52, since every winning line plays at least
+   * 52 moves, each to a new position. Defaults to 2000.
    */
   readonly budgetPerDeal?: number;
+  /**
+   * The most seeds to try before giving up: a whole number ≥ 1. Defaults
+   * to 1000.
+   */
+  readonly maxSeeds?: number;
 }
+
+/** Fewer iterations than this can't solve a deal: one per card played up. */
+const MIN_BUDGET_PER_DEAL = 52;
 
 /**
  * A winnable deal search's verdict:
  *
  * - `solved`: `seed` gives the winnable deal `deal`, and `moves` is a
  *   winning line from its start.
- * - `unknown`: the budget ran out before a deal was found.
+ * - `gaveUp`: none of the `seeds` seeds tried gave a winnable deal.
+ * - `unknown`: the budget ran out before either.
  */
 export type WinnableDeal =
   | {
@@ -118,6 +128,7 @@ export type WinnableDeal =
       readonly deal: string;
       readonly moves: readonly Move[];
     }
+  | { readonly result: "gaveUp"; readonly seeds: number }
   | { readonly result: "unknown" };
 
 /**
@@ -135,21 +146,28 @@ export function winnableDeal(
  * Starts a search for a winnable deal, checking nothing yet. It tries
  * seeds in turn from the options' seed, counting up and wrapping from
  * 2³² − 1 to 0, and moves on from a seed once its deal is unsolvable or
- * has used `budgetPerDeal` iterations without a verdict. So the same
+ * has used `budgetPerDeal` iterations without a verdict, and gives up once
+ * `maxSeeds` seeds have had their checks. So the same
  * options always give the same winnable deal, whatever the steps.
  *
  * Its iterations are those of the checks, plus one for each deal dealt
  * after the first, so every step makes progress.
  *
- * Throws a `RangeError` for an invalid seed, rules or `budgetPerDeal`.
+ * Throws a `RangeError` for an invalid seed, rules, `budgetPerDeal` or
+ * `maxSeeds`.
  */
 export function createWinnableDealSearch(
   options: WinnableDealOptions,
 ): Solver<WinnableDeal> {
-  const { rules, budgetPerDeal = 2000 } = options;
-  if (!Number.isInteger(budgetPerDeal) || budgetPerDeal < 1) {
+  const { rules, budgetPerDeal = 2000, maxSeeds = 1000 } = options;
+  if (!Number.isInteger(budgetPerDeal) || budgetPerDeal < MIN_BUDGET_PER_DEAL) {
     throw new RangeError(
-      `A budget per deal must be a whole number ≥ 1, got ${describe(budgetPerDeal)}`,
+      `A budget per deal must be a whole number ≥ ${String(MIN_BUDGET_PER_DEAL)}, got ${describe(budgetPerDeal)}`,
+    );
+  }
+  if (!Number.isInteger(maxSeeds) || maxSeeds < 1) {
+    throw new RangeError(
+      `The most seeds to try must be a whole number ≥ 1, got ${describe(maxSeeds)}`,
     );
   }
   const startCheck = (seed: number): DealCheck => {
@@ -162,12 +180,15 @@ export function createWinnableDealSearch(
         /** The deal being checked; `null` once it is done with. */
         current: DealCheck | null;
         nextSeed: number;
+        /** Seeds dealt so far, the current one included. */
+        seeds: number;
       }
     | { readonly kind: "done"; readonly verdict: WinnableDeal }
     | { readonly kind: "cancelled" } = {
     kind: "searching",
     current: startCheck(options.seed),
     nextSeed: (options.seed + 1) >>> 0,
+    seeds: 1,
   };
 
   return {
@@ -180,6 +201,7 @@ export function createWinnableDealSearch(
         if (phase.current === null) {
           phase.current = startCheck(phase.nextSeed);
           phase.nextSeed = (phase.nextSeed + 1) >>> 0;
+          phase.seeds++;
           left--;
           continue;
         }
@@ -202,6 +224,11 @@ export function createWinnableDealSearch(
           return found;
         }
         if (verdict !== undefined || search.iterations >= budgetPerDeal) {
+          if (phase.seeds >= maxSeeds) {
+            const gaveUp: WinnableDeal = { result: "gaveUp", seeds: maxSeeds };
+            phase = { kind: "done", verdict: gaveUp };
+            return gaveUp;
+          }
           phase.current = null;
         }
       }

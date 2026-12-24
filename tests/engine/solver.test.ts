@@ -267,11 +267,64 @@ describe("winnableDeal", () => {
     expect(last).toEqual(winnableDeal({ ...options, seed: 0 }, 10_000));
   });
 
+  it("accepts the smallest budget per deal that can win", () => {
+    expect(() =>
+      createWinnableDealSearch({ seed: 0, budgetPerDeal: 52 }),
+    ).not.toThrow();
+  });
+
+  // The same options as the wrap test: seeds 2³² − 1, 0 and 1 have no
+  // verdict within 200 iterations, and seed 2 is solved in 103.
+  it("gives up after maxSeeds seeds without a winnable deal", () => {
+    const options = {
+      seed: 0xffffffff,
+      rules: { drawCount: 3 },
+      budgetPerDeal: 200,
+    } as const;
+    const search = createWinnableDealSearch({ ...options, maxSeeds: 3 });
+    expect(search.step(10_000)).toEqual({ result: "gaveUp", seeds: 3 });
+    expect(search.step(0)).toEqual({ result: "gaveUp", seeds: 3 });
+    const fourth = winnableDeal({ ...options, maxSeeds: 4 }, 10_000);
+    expect(fourth.result === "solved" && fourth.seed).toBe(2);
+  });
+
+  it("gives up as soon as the last seed's check ends", () => {
+    // Three checks of 200 iterations, plus two deals after the first.
+    const options = {
+      seed: 0xffffffff,
+      rules: { drawCount: 3 },
+      budgetPerDeal: 200,
+      maxSeeds: 3,
+    } as const;
+    const search = createWinnableDealSearch(options);
+    expect(search.step(601)).toEqual({ result: "unknown" });
+    expect(search.step(1)).toEqual({ result: "gaveUp", seeds: 3 });
+    expect(winnableDeal(options, 602)).toEqual({
+      result: "gaveUp",
+      seeds: 3,
+    });
+  });
+
+  it("returns unknown once cancelled, even after giving up", () => {
+    const search = createWinnableDealSearch({
+      seed: 0xffffffff,
+      rules: { drawCount: 3 },
+      budgetPerDeal: 200,
+      maxSeeds: 1,
+    });
+    expect(search.step(200)).toEqual({ result: "gaveUp", seeds: 1 });
+    search.cancel();
+    expect(search.step(200)).toEqual({ result: "unknown" });
+  });
+
   it.each([
     [{ seed: -1 }],
     [{ seed: 2 ** 32 }],
     [{ seed: 0, budgetPerDeal: 0 }],
     [{ seed: 0, budgetPerDeal: 1.5 }],
+    [{ seed: 0, budgetPerDeal: 51 }],
+    [{ seed: 0, maxSeeds: 0 }],
+    [{ seed: 0, maxSeeds: 1.5 }],
     [{ seed: 0, rules: { drawCount: 2 as 1 } }],
   ])("rejects invalid options %o", (options) => {
     expect(() => createWinnableDealSearch(options)).toThrow(RangeError);
