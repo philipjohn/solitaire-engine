@@ -1,12 +1,5 @@
-import { type Pile, type Piles, TABLEAU_IDS } from "@/engine";
-import {
-  allowDrop,
-  type BoardHandlers,
-  isPicked,
-  type Pick,
-  readDrag,
-  startDrag,
-} from "./board";
+import { type Pile, TABLEAU_IDS } from "@/engine";
+import { type BoardProps, isPicked, startDrag, targetProps } from "./board";
 import EmptyPile from "./EmptyPile";
 import PlayingCard from "./PlayingCard";
 
@@ -20,13 +13,7 @@ function offsetOf(pile: Pile, index: number): number {
   return faceDown * FACE_DOWN_OFFSET + (index - faceDown) * FACE_UP_OFFSET;
 }
 
-interface TableauColumnsProps {
-  piles: Piles;
-  pick: Pick | null;
-  handlers: BoardHandlers;
-}
-
-const TableauColumns = ({ piles, pick, handlers }: TableauColumnsProps) => (
+const TableauColumns = ({ piles, pick, handlers }: BoardProps) => (
   <div className="tableau">
     {TABLEAU_IDS.map((id) => {
       const pile = piles[id];
@@ -35,16 +22,8 @@ const TableauColumns = ({ piles, pick, handlers }: TableauColumnsProps) => (
         <div key={id} className="tableau__column">
           <div
             className="tableau__stack"
-            data-testid={`pile-${id}`}
             style={{ minHeight: `${String(height)}px` }}
-            onClick={() => {
-              handlers.onPileClick(id);
-            }}
-            onDragOver={allowDrop}
-            onDrop={(e) => {
-              const dropped = readDrag(e);
-              if (dropped) handlers.onDrop(dropped, id);
-            }}
+            {...targetProps(id, handlers)}
           >
             {pile.cards.length === 0 ? (
               <EmptyPile>K</EmptyPile>

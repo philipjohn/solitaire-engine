@@ -1,9 +1,18 @@
-import { isPileId, type PileId } from "@/engine";
+import { isPileId, type PileId, type Piles } from "@/engine";
 
 /** The cards picked up: those of `from` from `index` up. */
 export interface Pick {
   readonly from: PileId;
   readonly index: number;
+}
+
+/** What every part of the board is drawn from. */
+export interface BoardProps {
+  piles: Piles;
+  /** The game's draw count, which is how many waste cards are fanned out. */
+  drawCount: 1 | 3;
+  pick: Pick | null;
+  handlers: BoardHandlers;
 }
 
 /** What the board reports back to the page. */
@@ -25,16 +34,28 @@ export function startDrag(e: React.DragEvent, pick: Pick): void {
 
 /** The pick being dropped, or `undefined` if the drag isn't one of ours. */
 export function readDrag(e: React.DragEvent): Pick | undefined {
-  const [from, index] = e.dataTransfer.getData(DRAG_TYPE).split(":");
-  const position = Number(index);
-  if (!isPileId(from) || !Number.isInteger(position)) return undefined;
-  return { from, index: position };
+  const match = /^(\w+):(\d+)$/.exec(e.dataTransfer.getData(DRAG_TYPE));
+  const from = match?.[1];
+  if (match === null || !isPileId(from)) return undefined;
+  return { from, index: Number(match[2]) };
 }
 
-/** Lets a pile accept drops. */
-export function allowDrop(e: React.DragEvent): void {
-  e.preventDefault();
-  e.dataTransfer.dropEffect = "move";
+/** Makes a pile a target: picked cards are played onto it by click or drop. */
+export function targetProps(pile: PileId, handlers: BoardHandlers) {
+  return {
+    "data-testid": `pile-${pile}`,
+    onClick: () => {
+      handlers.onPileClick(pile);
+    },
+    onDragOver: (e: React.DragEvent) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+    },
+    onDrop: (e: React.DragEvent) => {
+      const dropped = readDrag(e);
+      if (dropped) handlers.onDrop(dropped, pile);
+    },
+  };
 }
 
 export function isPicked(

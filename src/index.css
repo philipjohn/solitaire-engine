@@ -221,7 +221,7 @@ svg {
   position: relative;
 }
 
-.draw-pile {
+.waste {
   position: relative;
   width: var(--card-width);
   height: var(--card-height);

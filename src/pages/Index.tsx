@@ -8,25 +8,28 @@ import { useGameState } from "@/hooks/useGameState";
 import { type Move, type PileId, type RejectReason, status } from "@/engine";
 
 const Index = () => {
-  const game = useGameState();
-  const { piles } = game.game.state;
+  const { game, canUndo, play, undo, restart, newGame } = useGameState();
+  const { piles } = game.state;
   // Click play: the cards picked up, waiting for a target pile.
   const [pick, setPick] = useState<Pick | null>(null);
   const [rejected, setRejected] = useState<RejectReason | null>(null);
 
   const playMove = (move: Move) => {
     setPick(null);
-    setRejected(game.play(move) ?? null);
+    setRejected(play(move) ?? null);
   };
 
-  /** Clicking a pile plays the picked cards onto it. */
-  const target = (to: PileId) => {
-    if (pick === null) return;
-    if (pick.from === to) {
+  /** Plays picked cards onto a pile; onto their own pile, it just drops them. */
+  const playOnto = (cards: Pick, to: PileId) => {
+    if (cards.from === to) {
       setPick(null);
       return;
     }
-    playMove({ type: "move", from: pick.from, index: pick.index, to });
+    playMove({ type: "move", from: cards.from, index: cards.index, to });
+  };
+
+  const playPickOnto = (to: PileId) => {
+    if (pick !== null) playOnto(pick, to);
   };
 
   const handlers: BoardHandlers = {
@@ -37,7 +40,7 @@ const Index = () => {
     },
     onCardClick: (pile, index) => {
       if (pick !== null && pick.from !== pile) {
-        target(pile);
+        playPickOnto(pile);
       } else if (pick?.index === index || index < piles[pile].faceDown) {
         setPick(null);
       } else {
@@ -45,15 +48,12 @@ const Index = () => {
         setPick({ from: pile, index });
       }
     },
-    onPileClick: target,
-    onDrop: (dropped, to) => {
-      if (dropped.from === to) return;
-      playMove({ type: "move", from: dropped.from, index: dropped.index, to });
-    },
+    onPileClick: playPickOnto,
+    onDrop: playOnto,
   };
 
   /** Clears the click-play state, which the game's next state may not fit. */
-  const reset = (action: () => void) => () => {
+  const withClearedPick = (action: () => void) => () => {
     setPick(null);
     setRejected(null);
     action();
@@ -66,20 +66,25 @@ const Index = () => {
 
         <div className="page__layout">
           <div className="page__main">
-            <GameBoard piles={piles} pick={pick} handlers={handlers} />
+            <GameBoard
+              piles={piles}
+              drawCount={game.rules.drawCount}
+              pick={pick}
+              handlers={handlers}
+            />
           </div>
 
           <div>
             <GameStatus
-              moves={game.game.moves.length}
-              status={status(game.game.state)}
+              moves={game.moves.length}
+              status={status(game.state)}
               rejected={rejected}
             />
             <GameActions
-              onUndo={reset(game.undo)}
-              canUndo={game.canUndo}
-              onNewGame={reset(game.newGame)}
-              onRestart={reset(game.restart)}
+              onUndo={withClearedPick(undo)}
+              canUndo={canUndo}
+              onNewGame={withClearedPick(newGame)}
+              onRestart={withClearedPick(restart)}
             />
           </div>
         </div>

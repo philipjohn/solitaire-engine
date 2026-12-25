@@ -1,28 +1,10 @@
-import {
-  FOUNDATION_IDS,
-  FOUNDATION_SUIT,
-  type Piles,
-  suitColour,
-} from "@/engine";
-import {
-  allowDrop,
-  type BoardHandlers,
-  isPicked,
-  type Pick,
-  readDrag,
-  startDrag,
-} from "./board";
+import { FOUNDATION_IDS, FOUNDATION_SUIT, suitColour } from "@/engine";
+import { type BoardProps, isPicked, startDrag, targetProps } from "./board";
 import EmptyPile from "./EmptyPile";
 import PlayingCard from "./PlayingCard";
 import SuitIcon from "./SuitIcon";
 
-interface FoundationPilesProps {
-  piles: Piles;
-  pick: Pick | null;
-  handlers: BoardHandlers;
-}
-
-const FoundationPiles = ({ piles, pick, handlers }: FoundationPilesProps) => (
+const FoundationPiles = ({ piles, pick, handlers }: BoardProps) => (
   <div className="pile-row">
     {FOUNDATION_IDS.map((id) => {
       const cards = piles[id].cards;
@@ -30,18 +12,7 @@ const FoundationPiles = ({ piles, pick, handlers }: FoundationPilesProps) => (
       const top = cards[index];
       const suit = FOUNDATION_SUIT[id];
       return (
-        <div
-          key={id}
-          data-testid={`pile-${id}`}
-          onClick={() => {
-            handlers.onPileClick(id);
-          }}
-          onDragOver={allowDrop}
-          onDrop={(e) => {
-            const dropped = readDrag(e);
-            if (dropped) handlers.onDrop(dropped, id);
-          }}
-        >
+        <div key={id} {...targetProps(id, handlers)}>
           {top === undefined ? (
             <EmptyPile>
               <span className={`suit--${suitColour(suit)}`}>

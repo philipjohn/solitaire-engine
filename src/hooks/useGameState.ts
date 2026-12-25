@@ -27,6 +27,7 @@ export const useGameState = () => {
     game,
     canUndo: canUndo(game),
     /** Plays a move, or returns why the engine rejected it. */
+    // Plays on the game as rendered: each click or drop plays one move.
     play: (move: Move): RejectReason | undefined => {
       const result = play(game, move);
       if (!result.ok) return result.reason;

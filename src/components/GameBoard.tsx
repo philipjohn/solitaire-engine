@@ -1,22 +1,15 @@
-import type { Piles } from "@/engine";
-import type { BoardHandlers, Pick } from "./board";
+import type { BoardProps } from "./board";
 import FoundationPiles from "./FoundationPiles";
 import StockAndWaste from "./StockAndWaste";
 import TableauColumns from "./TableauColumns";
 
-interface GameBoardProps {
-  piles: Piles;
-  pick: Pick | null;
-  handlers: BoardHandlers;
-}
-
-const GameBoard = ({ piles, pick, handlers }: GameBoardProps) => (
+const GameBoard = (props: BoardProps) => (
   <div className="game-board">
     <div className="game-board__top">
-      <StockAndWaste piles={piles} pick={pick} handlers={handlers} />
-      <FoundationPiles piles={piles} pick={pick} handlers={handlers} />
+      <StockAndWaste {...props} />
+      <FoundationPiles {...props} />
     </div>
-    <TableauColumns piles={piles} pick={pick} handlers={handlers} />
+    <TableauColumns {...props} />
   </div>
 );
 

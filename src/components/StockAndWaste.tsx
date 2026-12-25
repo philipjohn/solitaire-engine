@@ -1,21 +1,11 @@
-import type { Piles } from "@/engine";
-import { type BoardHandlers, isPicked, type Pick, startDrag } from "./board";
+import { type BoardProps, isPicked, startDrag } from "./board";
 import EmptyPile from "./EmptyPile";
 import PlayingCard from "./PlayingCard";
 
-/** How many waste cards are fanned out, as a draw 3 turns them. */
-const FANNED = 3;
-
-interface StockAndWasteProps {
-  piles: Piles;
-  pick: Pick | null;
-  handlers: BoardHandlers;
-}
-
-const StockAndWaste = ({ piles, pick, handlers }: StockAndWasteProps) => {
+const StockAndWaste = ({ piles, drawCount, pick, handlers }: BoardProps) => {
   const { stock, waste } = piles;
   const top = stock.cards[stock.cards.length - 1];
-  const first = Math.max(waste.cards.length - FANNED, 0);
+  const first = Math.max(waste.cards.length - drawCount, 0);
   const topIndex = waste.cards.length - 1;
 
   return (
@@ -33,7 +23,7 @@ const StockAndWaste = ({ piles, pick, handlers }: StockAndWasteProps) => {
       </div>
 
       <div
-        className="draw-pile"
+        className="waste"
         data-testid="pile-waste"
         onClick={() => {
           handlers.onPileClick("waste");

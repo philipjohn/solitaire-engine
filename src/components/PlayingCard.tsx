@@ -23,7 +23,6 @@ interface PlayingCardProps {
   card: Card;
   faceUp: boolean;
   selected?: boolean;
-  className?: string;
   style?: CSSProperties;
   onClick?: () => void;
   /** Makes the card draggable. */
@@ -34,12 +33,10 @@ const PlayingCard = ({
   card,
   faceUp,
   selected = false,
-  className = "",
   style,
   onClick,
   onDragStart,
 }: PlayingCardProps) => {
-  const code = cardCode(card);
   const handleClick = onClick
     ? (e: React.MouseEvent) => {
         // The card handles the click, not the pile under it.
@@ -51,10 +48,10 @@ const PlayingCard = ({
   if (!faceUp) {
     return (
       <div
-        className={`card card--back ${className}`}
+        className="card card--back"
         style={style}
-        data-testid={`card-${code}`}
-        data-face="down"
+        // A face-down card's code stays hidden, even in the DOM.
+        data-testid="card-face-down"
         onClick={handleClick}
       >
         <div className="card__back-inner">♠♥♦♣</div>
@@ -73,11 +70,9 @@ const PlayingCard = ({
         `suit--${suitColour(card.suit)}`,
         draggable ? "is-draggable is-liftable" : "",
         selected ? "is-selected" : "",
-        className,
       ].join(" ")}
       style={style}
-      data-testid={`card-${code}`}
-      data-face="up"
+      data-testid={`card-${cardCode(card)}`}
       draggable={draggable}
       onDragStart={onDragStart}
       onClick={handleClick}

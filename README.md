@@ -10,7 +10,7 @@ The project is being modernised. [GLOSSARY.md](GLOSSARY.md) defines the domain t
 
 - `src/engine/` — the engine library. `src/engine/index.ts` is its entry point and exports the public API; every other module is private to the engine.
 - `src/components/`, `src/pages/`, `src/hooks/`, `src/index.css` — the demo, styled with plain CSS.
-- `tests/engine/` — engine unit and integration tests (Vitest, `node` environment).
+- `tests/engine/` — engine unit and property tests (Vitest, `node` environment).
 - `tests/e2e/` — reserved for the Playwright end-to-end tests (the folder doesn't exist until they are written).
 
 ## The demo
@@ -28,7 +28,7 @@ npm run test:run  # run the tests once
 npm run test:coverage  # run the tests with the coverage gate
 npm run build     # build the demo
 npm run lint      # lint
-npm run check     # format check, type-check and lint (run by the pre-push hook)
+npm run check     # format check, type-check and lint (the pre-push hook runs it, then the tests)
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks, the pre-push hook and the test-integrity rule.

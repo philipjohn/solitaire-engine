@@ -3,7 +3,7 @@ import type { RejectReason, Status } from "@/engine";
 const STATUS_TEXT: Record<Status, string> = {
   playing: "",
   won: "You won!",
-  stuck: "Stuck: no progress is possible from draws alone.",
+  stuck: "Stuck: draws and recycles alone lead to no progress move.",
 };
 
 interface GameStatusProps {
