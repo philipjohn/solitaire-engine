@@ -110,45 +110,6 @@ svg {
   }
 }
 
-/* Loading screen */
-
-.loading {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  background-image: var(--felt);
-}
-
-.loading__title {
-  margin-bottom: 1rem;
-  color: var(--white);
-  font-size: 1.5rem;
-  line-height: 2rem;
-  font-weight: 700;
-}
-
-.loading__spinner {
-  width: 4rem;
-  height: 4rem;
-  margin: 0 auto;
-  border-radius: 9999px;
-  border-bottom: 2px solid var(--white);
-  animation: spin 1s linear infinite;
-}
-
-.loading__hint {
-  margin-top: 1rem;
-  color: var(--green-100);
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* Header */
 
 .game-header {
@@ -407,4 +368,30 @@ svg {
 
 .is-draggable {
   cursor: move;
+}
+
+.is-selected {
+  outline: 3px solid var(--blue-300);
+  outline-offset: 1px;
+}
+
+/* Status */
+
+.game-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  color: var(--white);
+  text-align: center;
+}
+
+.game-status__status--won {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.game-status__status--stuck,
+.game-status__rejected {
+  color: var(--green-100);
 }

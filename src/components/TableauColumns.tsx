@@ -1,83 +1,86 @@
+import { type Pile, type Piles, TABLEAU_IDS } from "@/engine";
+import {
+  allowDrop,
+  type BoardHandlers,
+  isPicked,
+  type Pick,
+  readDrag,
+  startDrag,
+} from "./board";
+import EmptyPile from "./EmptyPile";
 import PlayingCard from "./PlayingCard";
-import { Card } from "../engine/legacy/types/Card";
-import { GameState } from "../engine/legacy/types/GameState";
-import type { DragSource, DropTarget } from "./dragAndDrop";
 
-interface TableauColumnsProps {
-  gameState: GameState;
-  onCardDrop: (e: React.DragEvent, targetInfo: DropTarget) => void;
-  onDragOver: (e: React.DragEvent) => void;
-  onCardDragStart: (
-    e: React.DragEvent,
-    card: Card,
-    sourceInfo: DragSource,
-  ) => void;
+const CARD_HEIGHT = 112;
+const FACE_DOWN_OFFSET = 8;
+const FACE_UP_OFFSET = 24;
+
+/** How far down the column the card at `index` sits. */
+function offsetOf(pile: Pile, index: number): number {
+  const faceDown = Math.min(index, pile.faceDown);
+  return faceDown * FACE_DOWN_OFFSET + (index - faceDown) * FACE_UP_OFFSET;
 }
 
-const TableauColumns = ({
-  gameState,
-  onCardDrop,
-  onDragOver,
-  onCardDragStart,
-}: TableauColumnsProps) => {
-  const calculateCardOffset = (cards: Card[], cardIndex: number): number => {
-    let offset = 0;
-    for (const card of cards.slice(0, cardIndex)) {
-      // Face-down cards have smaller offset (8px), face-up cards have larger offset (24px)
-      offset += card.faceUp ? 24 : 8;
-    }
-    return offset;
-  };
+interface TableauColumnsProps {
+  piles: Piles;
+  pick: Pick | null;
+  handlers: BoardHandlers;
+}
 
-  return (
-    <div className="tableau">
-      {gameState.tableau.map((pile, index) => {
-        const cards = pile.cards;
-        const maxOffset = calculateCardOffset(cards, cards.length);
-        const minHeight = Math.max(112, 112 + maxOffset); // Card height + total stacking offset
-
-        return (
-          <div key={index} className="tableau__column">
-            <div
-              className="tableau__stack"
-              style={{ minHeight: `${String(minHeight)}px` }}
-              onDrop={(e) => {
-                onCardDrop(e, { target: "tableau", column: index });
-              }}
-              onDragOver={onDragOver}
-            >
-              {cards.length === 0 ? (
-                <PlayingCard placeholder placeholderText="K" />
-              ) : (
-                cards.map((card, cardIndex) => (
+const TableauColumns = ({ piles, pick, handlers }: TableauColumnsProps) => (
+  <div className="tableau">
+    {TABLEAU_IDS.map((id) => {
+      const pile = piles[id];
+      const height = CARD_HEIGHT + offsetOf(pile, pile.cards.length);
+      return (
+        <div key={id} className="tableau__column">
+          <div
+            className="tableau__stack"
+            data-testid={`pile-${id}`}
+            style={{ minHeight: `${String(height)}px` }}
+            onClick={() => {
+              handlers.onPileClick(id);
+            }}
+            onDragOver={allowDrop}
+            onDrop={(e) => {
+              const dropped = readDrag(e);
+              if (dropped) handlers.onDrop(dropped, id);
+            }}
+          >
+            {pile.cards.length === 0 ? (
+              <EmptyPile>K</EmptyPile>
+            ) : (
+              pile.cards.map((card, index) => {
+                const faceUp = index >= pile.faceDown;
+                return (
                   <PlayingCard
-                    key={`${String(card.rank)}-${card.suit}-${String(cardIndex)}`}
+                    key={index}
                     card={card}
-                    className={card.faceUp ? "is-draggable" : ""}
+                    faceUp={faceUp}
+                    selected={isPicked(pick, id, index)}
                     style={{
-                      top: `${String(calculateCardOffset(cards, cardIndex))}px`,
-                      zIndex: cardIndex + 10,
                       position: "absolute",
+                      top: `${String(offsetOf(pile, index))}px`,
+                      zIndex: index + 10,
                     }}
-                    draggable={card.faceUp}
-                    onDragStart={(e) => {
-                      if (card.faceUp) {
-                        onCardDragStart(e, card, {
-                          source: "tableau",
-                          column: index,
-                          cardIndex,
-                        });
-                      }
+                    onClick={() => {
+                      handlers.onCardClick(id, index);
                     }}
+                    onDragStart={
+                      faceUp
+                        ? (e) => {
+                            startDrag(e, { from: id, index });
+                          }
+                        : undefined
+                    }
                   />
-                ))
-              )}
-            </div>
+                );
+              })
+            )}
           </div>
-        );
-      })}
-    </div>
-  );
-};
+        </div>
+      );
+    })}
+  </div>
+);
 
 export default TableauColumns;

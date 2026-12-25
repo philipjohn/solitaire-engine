@@ -12,13 +12,11 @@ const demoFiles = ["src/**/*.{ts,tsx}"];
 const engineImportMessage =
   "The engine imports only its own modules: no packages, no React, no demo code.";
 
-// Every browser global the language itself doesn't define, bar the timers and
-// console the legacy solver uses. `globalThis` and `self` would reach the rest.
-const engineAllowedGlobals = new Set(["console", "setTimeout", "clearTimeout"]);
+// Every browser global the language itself doesn't define, `console`
+// included: a library must not log. `globalThis` and `self` would reach the
+// rest.
 const engineBannedGlobals = [
-  ...Object.keys(globals.browser).filter(
-    (name) => !(name in globals.es2021) && !engineAllowedGlobals.has(name),
-  ),
+  ...Object.keys(globals.browser).filter((name) => !(name in globals.es2021)),
   "globalThis",
 ];
 
@@ -118,6 +116,18 @@ export default defineConfig(
       "react-refresh/only-export-components": [
         "error",
         { allowConstantExport: true },
+      ],
+      // The demo is a consumer: it sees only the engine's public API.
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/engine/*", "**/engine/*"],
+              message: "Import the engine from its entry point, @/engine.",
+            },
+          ],
+        },
       ],
     },
   },

@@ -1,65 +1,23 @@
-import StockAndDraw from "./StockAndDraw";
+import type { Piles } from "@/engine";
+import type { BoardHandlers, Pick } from "./board";
 import FoundationPiles from "./FoundationPiles";
+import StockAndWaste from "./StockAndWaste";
 import TableauColumns from "./TableauColumns";
-import { GameState } from "../engine/legacy/types/GameState";
-import { Card } from "../engine/legacy/types/Card";
-import { Move } from "../engine/legacy/types/Move";
 
 interface GameBoardProps {
-  gameState: GameState;
-  onCardMove: (move: Move) => void;
-  selectedCards: Card[];
-  onCardSelect: (card: Card) => void;
-  onEmptySpaceClick: () => void;
+  piles: Piles;
+  pick: Pick | null;
+  handlers: BoardHandlers;
 }
 
-// The move and selection props are not wired up yet.
-const GameBoard = ({ gameState }: GameBoardProps) => {
-  // For now, we'll use placeholder handlers for the drag and drop functionality
-  const handleStockClick = () => {
-    // TODO: Implement stock click logic
-  };
-
-  const handleCardDragStart = () => {
-    // TODO: Implement drag start logic
-  };
-
-  const handleCardDrop = () => {
-    // TODO: Implement drop logic
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
-
-  return (
-    <div className="game-board">
-      {/* Top Row: Stock, Draw, and Foundation Piles */}
-      <div className="game-board__top">
-        {/* Left Side: Stock and Draw */}
-        <StockAndDraw
-          gameState={gameState}
-          onStockClick={handleStockClick}
-          onCardDragStart={handleCardDragStart}
-        />
-
-        {/* Right Side: Foundation Piles */}
-        <FoundationPiles
-          gameState={gameState}
-          onCardDrop={handleCardDrop}
-          onDragOver={handleDragOver}
-        />
-      </div>
-
-      {/* Tableau Columns */}
-      <TableauColumns
-        gameState={gameState}
-        onCardDrop={handleCardDrop}
-        onDragOver={handleDragOver}
-        onCardDragStart={handleCardDragStart}
-      />
+const GameBoard = ({ piles, pick, handlers }: GameBoardProps) => (
+  <div className="game-board">
+    <div className="game-board__top">
+      <StockAndWaste piles={piles} pick={pick} handlers={handlers} />
+      <FoundationPiles piles={piles} pick={pick} handlers={handlers} />
     </div>
-  );
-};
+    <TableauColumns piles={piles} pick={pick} handlers={handlers} />
+  </div>
+);
 
 export default GameBoard;

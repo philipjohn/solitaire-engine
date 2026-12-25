@@ -1,75 +1,70 @@
-import FoundationPile from "./FoundationPile";
-import { Suits } from "../engine/legacy/types/enums";
-import { GameState } from "../engine/legacy/types/GameState";
-import type { DropTarget } from "./dragAndDrop";
+import {
+  FOUNDATION_IDS,
+  FOUNDATION_SUIT,
+  type Piles,
+  suitColour,
+} from "@/engine";
+import {
+  allowDrop,
+  type BoardHandlers,
+  isPicked,
+  type Pick,
+  readDrag,
+  startDrag,
+} from "./board";
+import EmptyPile from "./EmptyPile";
+import PlayingCard from "./PlayingCard";
+import SuitIcon from "./SuitIcon";
 
 interface FoundationPilesProps {
-  gameState: GameState;
-  onCardDrop: (e: React.DragEvent, targetInfo: DropTarget) => void;
-  onDragOver: (e: React.DragEvent) => void;
+  piles: Piles;
+  pick: Pick | null;
+  handlers: BoardHandlers;
 }
 
-const FoundationPiles = ({
-  gameState,
-  onCardDrop,
-  onDragOver,
-}: FoundationPilesProps) => {
-  return (
-    <div className="pile-row">
-      <div
-        onDrop={(e) => {
-          onCardDrop(e, { target: "foundation", suit: Suits.HEARTS });
-        }}
-        onDragOver={onDragOver}
-      >
-        <FoundationPile
-          suit={Suits.HEARTS}
-          topCard={
-            gameState.foundations.FOUNDATION_HEARTS.getTopCard() ?? undefined
-          }
-        />
-      </div>
-      <div
-        onDrop={(e) => {
-          onCardDrop(e, { target: "foundation", suit: Suits.DIAMONDS });
-        }}
-        onDragOver={onDragOver}
-      >
-        <FoundationPile
-          suit={Suits.DIAMONDS}
-          topCard={
-            gameState.foundations.FOUNDATION_DIAMONDS.getTopCard() ?? undefined
-          }
-        />
-      </div>
-      <div
-        onDrop={(e) => {
-          onCardDrop(e, { target: "foundation", suit: Suits.CLUBS });
-        }}
-        onDragOver={onDragOver}
-      >
-        <FoundationPile
-          suit={Suits.CLUBS}
-          topCard={
-            gameState.foundations.FOUNDATION_CLUBS.getTopCard() ?? undefined
-          }
-        />
-      </div>
-      <div
-        onDrop={(e) => {
-          onCardDrop(e, { target: "foundation", suit: Suits.SPADES });
-        }}
-        onDragOver={onDragOver}
-      >
-        <FoundationPile
-          suit={Suits.SPADES}
-          topCard={
-            gameState.foundations.FOUNDATION_SPADES.getTopCard() ?? undefined
-          }
-        />
-      </div>
-    </div>
-  );
-};
+const FoundationPiles = ({ piles, pick, handlers }: FoundationPilesProps) => (
+  <div className="pile-row">
+    {FOUNDATION_IDS.map((id) => {
+      const cards = piles[id].cards;
+      const index = cards.length - 1;
+      const top = cards[index];
+      const suit = FOUNDATION_SUIT[id];
+      return (
+        <div
+          key={id}
+          data-testid={`pile-${id}`}
+          onClick={() => {
+            handlers.onPileClick(id);
+          }}
+          onDragOver={allowDrop}
+          onDrop={(e) => {
+            const dropped = readDrag(e);
+            if (dropped) handlers.onDrop(dropped, id);
+          }}
+        >
+          {top === undefined ? (
+            <EmptyPile>
+              <span className={`suit--${suitColour(suit)}`}>
+                <SuitIcon suit={suit} size={20} />
+              </span>
+            </EmptyPile>
+          ) : (
+            <PlayingCard
+              card={top}
+              faceUp
+              selected={isPicked(pick, id, index)}
+              onClick={() => {
+                handlers.onCardClick(id, index);
+              }}
+              onDragStart={(e) => {
+                startDrag(e, { from: id, index });
+              }}
+            />
+          )}
+        </div>
+      );
+    })}
+  </div>
+);
 
 export default FoundationPiles;

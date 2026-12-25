@@ -1,55 +1,63 @@
 import { useState } from "react";
+import type { BoardHandlers, Pick } from "@/components/board";
+import GameActions from "@/components/GameActions";
 import GameBoard from "@/components/GameBoard";
 import GameHeader from "@/components/GameHeader";
-import GameActions from "@/components/GameActions";
+import GameStatus from "@/components/GameStatus";
 import { useGameState } from "@/hooks/useGameState";
-import { Card } from "@/engine/legacy/types/Card";
-import { Move } from "@/engine/legacy/types/Move";
+import { type Move, type PileId, type RejectReason, status } from "@/engine";
 
 const Index = () => {
-  const {
-    gameState,
-    moveHistory,
-    isLoadingWinnableGame,
-    newGame,
-    restart,
-    undo,
-    applyMoveWithHistory,
-  } = useGameState();
+  const game = useGameState();
+  const { piles } = game.game.state;
+  // Click play: the cards picked up, waiting for a target pile.
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [rejected, setRejected] = useState<RejectReason | null>(null);
 
-  const [selectedCards, setSelectedCards] = useState<Card[]>([]);
-
-  const handleCardMove = (move: Move) => {
-    applyMoveWithHistory(move);
-    setSelectedCards([]);
+  const playMove = (move: Move) => {
+    setPick(null);
+    setRejected(game.play(move) ?? null);
   };
 
-  const handleCardSelect = (card: Card) => {
-    if (selectedCards.length > 0 && selectedCards[0] === card) {
-      setSelectedCards([]); // Deselect if same card is clicked again
-    } else {
-      setSelectedCards([card]);
+  /** Clicking a pile plays the picked cards onto it. */
+  const target = (to: PileId) => {
+    if (pick === null) return;
+    if (pick.from === to) {
+      setPick(null);
+      return;
     }
+    playMove({ type: "move", from: pick.from, index: pick.index, to });
   };
 
-  const handleEmptySpaceClick = () => {
-    setSelectedCards([]);
+  const handlers: BoardHandlers = {
+    onStockClick: () => {
+      playMove({
+        type: piles.stock.cards.length > 0 ? "draw" : "recycle",
+      });
+    },
+    onCardClick: (pile, index) => {
+      if (pick !== null && pick.from !== pile) {
+        target(pile);
+      } else if (pick?.index === index || index < piles[pile].faceDown) {
+        setPick(null);
+      } else {
+        setRejected(null);
+        setPick({ from: pile, index });
+      }
+    },
+    onPileClick: target,
+    onDrop: (dropped, to) => {
+      if (dropped.from === to) return;
+      playMove({ type: "move", from: dropped.from, index: dropped.index, to });
+    },
   };
 
-  // Show loading screen while searching for winnable game
-  if (isLoadingWinnableGame || !gameState) {
-    return (
-      <div className="loading">
-        <div>
-          <div className="loading__title">Loading winnable game...</div>
-          <div className="loading__spinner"></div>
-          <div className="loading__hint">
-            Finding a game with winning routes
-          </div>
-        </div>
-      </div>
-    );
-  }
+  /** Clears the click-play state, which the game's next state may not fit. */
+  const reset = (action: () => void) => () => {
+    setPick(null);
+    setRejected(null);
+    action();
+  };
 
   return (
     <div className="page">
@@ -58,21 +66,20 @@ const Index = () => {
 
         <div className="page__layout">
           <div className="page__main">
-            <GameBoard
-              gameState={gameState}
-              onCardMove={handleCardMove}
-              selectedCards={selectedCards}
-              onCardSelect={handleCardSelect}
-              onEmptySpaceClick={handleEmptySpaceClick}
-            />
+            <GameBoard piles={piles} pick={pick} handlers={handlers} />
           </div>
 
           <div>
+            <GameStatus
+              moves={game.game.moves.length}
+              status={status(game.game.state)}
+              rejected={rejected}
+            />
             <GameActions
-              onUndo={undo}
-              canUndo={moveHistory.length > 0}
-              onNewGame={newGame}
-              onRestart={restart}
+              onUndo={reset(game.undo)}
+              canUndo={game.canUndo}
+              onNewGame={reset(game.newGame)}
+              onRestart={reset(game.restart)}
             />
           </div>
         </div>

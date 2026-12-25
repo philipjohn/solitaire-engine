@@ -1,124 +1,105 @@
-import { Card } from "../engine/legacy/types/Card";
-import { Ranks, Suits } from "../engine/legacy/types/enums";
-import { Heart, Diamond, Club, Spade } from "lucide-react";
-import { CSSProperties } from "react";
+import type { CSSProperties } from "react";
+import { type Card, cardCode, suitColour } from "@/engine";
+import SuitIcon from "./SuitIcon";
+
+const RANK_SYMBOLS = [
+  "",
+  "A",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "J",
+  "Q",
+  "K",
+];
 
 interface PlayingCardProps {
-  card?: Card;
-  faceDown?: boolean;
-  placeholder?: boolean;
-  placeholderText?: string;
+  card: Card;
+  faceUp: boolean;
+  selected?: boolean;
   className?: string;
   style?: CSSProperties;
-  draggable?: boolean;
+  onClick?: () => void;
+  /** Makes the card draggable. */
   onDragStart?: (e: React.DragEvent) => void;
 }
 
 const PlayingCard = ({
   card,
-  faceDown = false,
-  placeholder = false,
-  placeholderText,
+  faceUp,
+  selected = false,
   className = "",
   style,
-  draggable = false,
+  onClick,
   onDragStart,
 }: PlayingCardProps) => {
-  const getSuitIcon = (suit: Suits) => {
-    const iconProps = { size: 16, className: "suit-icon" };
-    switch (suit) {
-      case Suits.HEARTS:
-        return <Heart {...iconProps} fill="currentColor" />;
-      case Suits.DIAMONDS:
-        return <Diamond {...iconProps} fill="currentColor" />;
-      case Suits.CLUBS:
-        return <Club {...iconProps} fill="currentColor" />;
-      case Suits.SPADES:
-        return <Spade {...iconProps} fill="currentColor" />;
-      default:
-        return null;
-    }
-  };
+  const code = cardCode(card);
+  const handleClick = onClick
+    ? (e: React.MouseEvent) => {
+        // The card handles the click, not the pile under it.
+        e.stopPropagation();
+        onClick();
+      }
+    : undefined;
 
-  const getSuitColor = (suit: Suits) => {
-    return suit === Suits.HEARTS || suit === Suits.DIAMONDS
-      ? "suit--red"
-      : "suit--black";
-  };
-
-  const getRankSymbol = (rank: number) => {
-    const rankMap: Record<number, string> = {
-      1: "A",
-      2: "2",
-      3: "3",
-      4: "4",
-      5: "5",
-      6: "6",
-      7: "7",
-      8: "8",
-      9: "9",
-      10: "10",
-      11: "J",
-      12: "Q",
-      13: "K",
-    };
-    return rankMap[rank] ?? "";
-  };
-
-  if (placeholder) {
-    return (
-      <div className={`card card--placeholder ${className}`} style={style}>
-        <div className="card__placeholder-text">{placeholderText}</div>
-      </div>
-    );
-  }
-
-  if (faceDown || !card?.faceUp) {
+  if (!faceUp) {
     return (
       <div
         className={`card card--back ${className}`}
         style={style}
-        draggable={draggable}
-        onDragStart={onDragStart}
+        data-testid={`card-${code}`}
+        data-face="down"
+        onClick={handleClick}
       >
         <div className="card__back-inner">♠♥♦♣</div>
       </div>
     );
   }
 
-  const suitColor = getSuitColor(card.suit);
-  const rankSymbol = getRankSymbol(card.rank);
-  const suitIcon = getSuitIcon(card.suit);
+  const rank = RANK_SYMBOLS[card.rank];
+  const large = card.rank === 1 || card.rank >= 11;
+  const draggable = onDragStart !== undefined;
 
   return (
     <div
-      className={`card card--face ${suitColor} ${className} ${draggable ? "is-liftable" : ""}`}
+      className={[
+        "card card--face",
+        `suit--${suitColour(card.suit)}`,
+        draggable ? "is-draggable is-liftable" : "",
+        selected ? "is-selected" : "",
+        className,
+      ].join(" ")}
       style={style}
+      data-testid={`card-${code}`}
+      data-face="up"
       draggable={draggable}
       onDragStart={onDragStart}
+      onClick={handleClick}
     >
-      {/* Top left corner */}
       <div className="card__corner card__corner--top">
-        <div>{rankSymbol}</div>
-        <div className="card__corner-suit">{suitIcon}</div>
+        <div>{rank}</div>
+        <div className="card__corner-suit">
+          <SuitIcon suit={card.suit} size={16} />
+        </div>
       </div>
-
-      {/* Center suit symbol for face cards and aces */}
       <div className="card__center">
-        {(card.rank === Ranks.ACE || card.rank >= Ranks.JACK) && (
-          <div className="card__center-suit card__center-suit--large">
-            {suitIcon}
-          </div>
-        )}
-        {card.rank >= Ranks.TWO && card.rank <= Ranks.TEN && (
-          <div className="card__center-suit">{suitIcon}</div>
-        )}
+        <div
+          className={`card__center-suit ${large ? "card__center-suit--large" : ""}`}
+        >
+          <SuitIcon suit={card.suit} size={16} />
+        </div>
       </div>
-
-      {/* Bottom right corner (upside down) */}
       <div className="card__corner card__corner--bottom">
-        <div>{rankSymbol}</div>
-        <div className="card__corner-suit">{suitIcon}</div>
+        <div>{rank}</div>
+        <div className="card__corner-suit">
+          <SuitIcon suit={card.suit} size={16} />
+        </div>
       </div>
     </div>
   );
